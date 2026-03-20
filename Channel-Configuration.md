@@ -4,6 +4,20 @@ VibeAround supports two IM channels: **Telegram** and **Feishu (Lark)**. Both ar
 
 ---
 
+## Required: Install Channel Plugins First
+
+Before configuring channels, install the plugin repositories and place build outputs under:
+
+- `~/.vibearound/plugins/telegram/dist/main.js`
+- `~/.vibearound/plugins/feishu/dist/main.js`
+
+Official plugin repositories:
+
+- [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
+- [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
+
+---
+
 ## Telegram
 
 ### 1. Create a Bot
@@ -80,31 +94,11 @@ Control what the bot sends back to you:
 }
 ```
 
-### 3. Set Up Webhook (Event Subscription)
+### 3. Runtime Mode
 
-Feishu uses **webhooks** — Feishu pushes events to your server. This means you need a **public URL** (via tunnel).
+Feishu runs through the installed channel plugin process and connects to Feishu via the plugin's long-connection mode. It is no longer documented as a webhook setup flow in VibeAround wiki.
 
-1. Start VibeAround first to get your tunnel URL
-2. In the Feishu Open Platform console, go to **Event Subscriptions** (事件订阅)
-3. Set the **Request URL** to:
-   ```
-   https://YOUR_TUNNEL_URL/api/im/feishu/event
-   ```
-4. Feishu will send a `url_verification` challenge — VibeAround handles this automatically
-5. Subscribe to events: `im.message.receive_v1` (receive messages) and `card.action.trigger` (card interaction callback)
-
-### 4. Set Up Card Callback (Interactive Cards)
-
-To enable interactive card buttons (e.g. the `/start` agent picker):
-
-1. In the Feishu console, go to **Card Callback** (消息卡片请求网址)
-2. Set the callback URL to:
-   ```
-   https://YOUR_TUNNEL_URL/api/im/feishu/card_callback
-   ```
-3. Feishu will send a `url_verification` challenge here too — handled automatically
-
-### 5. Required Permissions
+### 4. Required Permissions
 
 In the Feishu app console, add the required permissions. You can import them in bulk via JSON:
 
@@ -112,7 +106,7 @@ In the Feishu app console, add the required permissions. You can import them in 
 {"scopes": {"tenant": ["aily:file:read","aily:file:write","application:application.app_message_stats.overview:readonly","application:application:self_manage","application:bot.menu:write","cardkit:card:write","contact:user.employee_id:readonly","corehr:file:download","event:ip_list","im:chat.access_event.bot_p2p_chat:read","im:chat.members:bot_access","im:message","im:message.group_at_msg:readonly","im:message.p2p_msg:readonly","im:message:readonly","im:message:send_as_bot","im:resource"],"user": ["aily:file:read","aily:file:write","im:chat.access_event.bot_p2p_chat:read"]}}
 ```
 
-### 6. Optional: Verbose Output
+### 5. Optional: Verbose Output
 
 Same as Telegram:
 
@@ -131,7 +125,7 @@ Same as Telegram:
 }
 ```
 
-### 7. Supported Message Types
+### 6. Supported Message Types
 
 - **Text messages** — sent to the agent
 - **File messages** — file is downloaded and passed to the agent as an attachment
@@ -161,4 +155,4 @@ The `default_agent` setting in `~/.vibearound/settings.json` controls which agen
 
 - Both channels enforce **one task at a time** per chat — if the agent is busy, new messages get a "please wait" reply.
 - VibeAround currently supports **1:1 conversations** (Feishu and Telegram).
-- Feishu requires a tunnel (public URL) for webhooks; Telegram does not (it uses long polling).
+- Channel startup requires corresponding plugin installation and successful plugin initialization.

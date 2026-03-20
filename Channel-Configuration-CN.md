@@ -4,6 +4,20 @@ VibeAround 支持两个 IM 渠道：**Telegram** 和 **飞书 (Lark)**。两者�
 
 ---
 
+## 必需前置：先安装 Channel 插件
+
+在配置渠道前，请先安装插件仓库并确保构建产物位于：
+
+- `~/.vibearound/plugins/telegram/dist/main.js`
+- `~/.vibearound/plugins/feishu/dist/main.js`
+
+官方插件仓库：
+
+- [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
+- [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
+
+---
+
 ## Telegram
 
 ### 1. 创建 Bot
@@ -80,31 +94,11 @@ Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 
 }
 ```
 
-### 3. 配置 Webhook（事件订阅）
+### 3. 运行方式
 
-飞书使用 **webhook** 模式——飞书主动推送事件到你的服务器，因此需要一个**公网 URL**（通过 tunnel）。
+飞书通过已安装的 Channel 插件进程接入，插件以长连接模式与飞书通信。当前 VibeAround Wiki 不再使用 webhook 配置流程描述飞书接入。
 
-1. 先启动 VibeAround 获取 tunnel URL
-2. 在飞书开放平台控制台，进入 **事件订阅**
-3. 设置 **请求地址** 为：
-   ```
-   https://YOUR_TUNNEL_URL/api/im/feishu/event
-   ```
-4. 飞书会发送 `url_verification` 验证请求——VibeAround 会自动处理
-5. 订阅事件：`im.message.receive_v1`（接收消息）、`card.action.trigger`（卡片交互回调）
-
-### 4. 配置卡片回调（交互卡片）
-
-启用交互卡片按钮（如 `/start` agent 选择器）：
-
-1. 在飞书控制台，进入 **消息卡片请求网址**
-2. 设置回调 URL 为：
-   ```
-   https://YOUR_TUNNEL_URL/api/im/feishu/card_callback
-   ```
-3. 同样会有 `url_verification` 验证——自动处理
-
-### 5. 所需权限
+### 4. 所需权限
 
 在飞书应用控制台的权限管理中添加以下权限，可以直接通过「批量开通」导入 JSON：
 
@@ -112,7 +106,7 @@ Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 
 {"scopes": {"tenant": ["aily:file:read","aily:file:write","application:application.app_message_stats.overview:readonly","application:application:self_manage","application:bot.menu:write","cardkit:card:write","contact:user.employee_id:readonly","corehr:file:download","event:ip_list","im:chat.access_event.bot_p2p_chat:read","im:chat.members:bot_access","im:message","im:message.group_at_msg:readonly","im:message.p2p_msg:readonly","im:message:readonly","im:message:send_as_bot","im:resource"],"user": ["aily:file:read","aily:file:write","im:chat.access_event.bot_p2p_chat:read"]}}
 ```
 
-### 6. 可选：输出详细度
+### 5. 可选：输出详细度
 
 ```json
 {
@@ -129,7 +123,7 @@ Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 
 }
 ```
 
-### 7. 支持的消息类型
+### 6. 支持的消息类型
 
 - **文本消息** — 发送给 agent
 - **文件消息** — 文件会被下载并作为附件传给 agent
@@ -159,4 +153,4 @@ Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 
 
 - 两个渠道都是**单任务模式**——agent 忙碌时新消息会收到"请等待"回复
 - 当前支持 **1:1 对话**（飞书、Telegram）
-- 飞书需要 tunnel（公网 URL）来接收 webhook；Telegram 不需要（使用长轮询）
+- 渠道启动依赖对应插件已正确安装并初始化成功
