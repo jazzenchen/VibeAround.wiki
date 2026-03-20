@@ -10,6 +10,8 @@
 - [Channel Configuration](Channel-Configuration) — Telegram and Feishu bot setup
 - [Tunnel Configuration](Tunnel-Configuration) — Localtunnel, Ngrok, and Cloudflare tunnel setup
 - [tmux Guide](Tmux-Guide) — tmux sessions, pane operations, and seamless device switching
+- Configuration path: `~/.vibearound/settings.json`
+- Official plugins: [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu), [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
 
 ---
 
@@ -19,3 +21,5 @@
 - [Channel 配置指南](Channel-Configuration-CN) — Telegram 和飞书机器人配置
 - [Tunnel 配置指南](Tunnel-Configuration-CN) — Localtunnel、Ngrok、Cloudflare 隧道配置
 - [tmux 使用指南](Tmux-Guide-CN) — tmux 会话、分屏操作与无缝设备切换
+- 配置路径：`~/.vibearound/settings.json`
+- 官方插件：[vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)、[vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)

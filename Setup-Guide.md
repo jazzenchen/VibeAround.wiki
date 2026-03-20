@@ -1,132 +1,106 @@
 # Setup Guide
 
-## Requirements
+This page documents installation, configuration, and runtime setup for the current VibeAround architecture.
 
+## Prerequisites
+
+- Rust 1.78+
 - Bun 1.3+
-- Rust 1.78+ (update with `rustup update stable` if needed)
+- Node.js 18+ (for channel plugins)
+- `tmux` (recommended for multi-device persistent sessions)
 
-## Install Path
-
-Clone the repo, then use `src/` as your working directory:
-
-```
-VibeAround/src/
-```
-
-## Configuration
-
-All runtime config (tunnel, Telegram, Feishu, working dir) is read from `src/settings.json`. This file is gitignored. Copy `src/settings.json.example` to `src/settings.json` and fill in the values you need.
-
-See [Channel Configuration](Channel-Configuration) and [Tunnel Configuration](Tunnel-Configuration) for detailed setup guides.
-
-### settings.json Structure
-
-| Path | Description |
-|------|-------------|
-| `tunnel.provider` | `"localtunnel"` (default), `"ngrok"`, or `"cloudflare"` |
-| `tunnel.ngrok.auth_token` | Ngrok auth token (required if provider is ngrok) |
-| `tunnel.ngrok.domain` | Optional reserved ngrok domain (e.g. `myapp.ngrok.io`) |
-| `tunnel.cloudflared.tunnel_token` | Cloudflare tunnel token |
-| `tunnel.cloudflared.hostname` | Cloudflare public hostname (e.g. `vibe.yourdomain.com`) |
-| `preview_base_url` | Optional base URL for preview links (overrides tunnel URL) |
-| `channels.telegram.bot_token` | Telegram bot token from [@BotFather](https://t.me/BotFather); omit to disable |
-| `channels.telegram.streaming.enable` | Enable streaming output via message editing (default: `false`) |
-| `channels.telegram.streaming.edit_interval_ms` | Min ms between edit_message calls when streaming (default: `100`) |
-| `channels.telegram.verbose.show_thinking` | Show agent thinking blocks (default: `false`) |
-| `channels.telegram.verbose.show_tool_use` | Show tool calls/results (default: `false`) |
-| `channels.feishu.app_id` | Feishu app ID (from open platform); omit to disable |
-| `channels.feishu.app_secret` | Feishu app secret |
-| `channels.feishu.streaming.enable` | Enable streaming output via message editing (default: `false`) |
-| `channels.feishu.streaming.edit_interval_ms` | Min ms between edit_message calls when streaming (default: `200`) |
-| `channels.feishu.verbose.show_thinking` | Show agent thinking blocks (default: `false`) |
-| `channels.feishu.verbose.show_tool_use` | Show tool calls/results (default: `false`) |
-| `tmux.detach_others` | Detach other clients when attaching to tmux session (default: `true`) |
-| `working_dir` | Root for job workspaces, absolute path. Default: `~/VibeAround` |
-| `default_agent` | Default agent: `claude`, `gemini`, `opencode`, `codex` (default: `claude`) |
-
-### Minimal Example (Telegram + Localtunnel)
-
-```json
-{
-  "tunnel": { "provider": "localtunnel" },
-  "channels": {
-    "telegram": { "bot_token": "YOUR_TELEGRAM_BOT_TOKEN" }
-  }
-}
-```
-
-### Full Example (Feishu + Ngrok + Streaming)
-
-```json
-{
-  "tunnel": {
-    "provider": "ngrok",
-    "ngrok": {
-      "auth_token": "YOUR_NGROK_AUTH_TOKEN",
-      "domain": "your-reserved.ngrok.io"
-    }
-  },
-  "channels": {
-    "telegram": {
-      "bot_token": "YOUR_TELEGRAM_BOT_TOKEN",
-      "streaming": { "enable": true, "edit_interval_ms": 100 }
-    },
-    "feishu": {
-      "app_id": "YOUR_FEISHU_APP_ID",
-      "app_secret": "YOUR_FEISHU_APP_SECRET",
-      "streaming": { "enable": true, "edit_interval_ms": 200 }
-    }
-  }
-}
-```
-
-## Steps (First-Time or After Pulling Changes)
-
-### 1. Install Dependencies
+## Build and Run
 
 ```bash
 cd src
 bun install
-```
-
-### 2. Build Web Dashboard and Tray UI
-
-```bash
 bun run prebuild
-```
-
-This runs `desktop-tray:build` then `web:build`, producing `web/dist` and `desktop-tray/dist`.
-
-### 3. Run the App
-
-```bash
 bun run dev
 ```
 
-This starts the Tauri desktop process (tray, web server, tunnel, IM bots).
+After startup, open the web dashboard from the tray menu. Tunnel URL and password are printed in terminal logs.
 
-After the app is running:
+## Configuration Location
 
-- Tray menu → **Open Web Dashboard** opens the browser at `http://127.0.0.1:5182`
-- Tunnel URL and password are printed in the terminal
-- Tray menu → **Open tunnel URL** opens the public dashboard link
+Current versions load config from:
 
-If you use Feishu, you need the tunnel URL from this step to configure the webhook.
+- `~/.vibearound/settings.json`
 
-### After First Run
+Not from repository path `src/settings.json`. The in-repo file is only a seed for development.
 
-- Day-to-day: just `bun run dev`
-- If you changed `web/` or `desktop-tray/` code: run `bun run prebuild` first
-- For a full desktop app bundle: `bun run build`
+## Channel Plugins (IM Bots)
 
-## Run Without Desktop (Standalone Server)
+VibeAround runs each IM channel as a separate Node.js channel plugin process, connected to host by stdio JSON-RPC 2.0.
 
-No tray, no tunnel — local-only HTTP server:
+### Plugin loading path
+
+For each enabled channel in `~/.vibearound/settings.json`, host tries to load plugin entry:
+
+- `~/.vibearound/plugins/<channel_name>/dist/main.js`
+
+Examples:
+
+- `~/.vibearound/plugins/telegram/dist/main.js`
+- `~/.vibearound/plugins/feishu/dist/main.js`
+
+### Official plugin sources (git repositories)
+
+Official channel plugin source code is maintained in separate repositories:
+
+- [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
+- [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
+
+Build from source:
 
 ```bash
-cd src
-bun run prebuild   # ensure web/dist exists
-bun run server:dev
+# Telegram
+git clone https://github.com/jazzenchen/vibearound-plugin-telegram.git
+cd vibearound-plugin-telegram
+npm install
+npm run build
+
+# Feishu
+git clone https://github.com/jazzenchen/vibearound-plugin-feishu.git
+cd vibearound-plugin-feishu
+npm install
+npm run build
 ```
 
-Dashboard at `http://127.0.0.1:5182`. Does not start tunnel or IM bots.
+Install to runtime plugin directory:
+
+- copy `vibearound-plugin-telegram` to `~/.vibearound/plugins/telegram`
+- copy `vibearound-plugin-feishu` to `~/.vibearound/plugins/feishu`
+
+Validate that both target directories contain `dist/main.js`.
+
+### Configure credentials
+
+Edit `~/.vibearound/settings.json`:
+
+```json
+{
+  "channels": {
+    "telegram": {
+      "bot_token": "PASTE_BOT_TOKEN_HERE"
+    },
+    "feishu": {
+      "app_id": "PASTE_APP_ID_HERE",
+      "app_secret": "PASTE_APP_SECRET_HERE"
+    }
+  }
+}
+```
+
+## Tunnel Setup
+
+Configure tunnel provider in `~/.vibearound/settings.json`:
+
+- `cloudflare`
+- `ngrok`
+- `localtunnel` (if enabled in your runtime)
+
+See dedicated tunnel wiki page for full provider-specific setup.
+
+## Roadmap Note
+
+The next major architecture step is CLI pluginization: making agent CLI adapters loadable as plugins, similar to current channel plugins.

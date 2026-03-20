@@ -12,7 +12,7 @@ Three providers are supported: **Localtunnel** (default), **Ngrok**, and **Cloud
 
 ## Provider Selection
 
-Set `tunnel.provider` in `src/settings.json`:
+Set `tunnel.provider` in `~/.vibearound/settings.json`:
 
 ```json
 {

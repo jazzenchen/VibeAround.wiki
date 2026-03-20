@@ -6,7 +6,7 @@ VibeAround supports attaching to tmux sessions, so you can take unfinished work 
 
 When you create a session in the web dashboard, you can choose to attach it to a tmux session on the host machine. If you close the browser tab or lose connectivity, the tmux session keeps running in the background. Reconnect from any device and you're right back where you left off.
 
-By default, attaching to a session detaches other clients (`tmux attach -d`). This gives you clean single-viewer semantics — open the dashboard on your phone and the previous browser tab gracefully disconnects. To allow multiple viewers on the same session, set `tmux.detach_others` to `false` in `settings.json`.
+By default, attaching to a session detaches other clients (`tmux attach -d`). This gives you clean single-viewer semantics — open the dashboard on your phone and the previous browser tab gracefully disconnects. To allow multiple viewers on the same session, set `tmux.detach_others` to `false` in `~/.vibearound/settings.json`.
 
 ## Pane and Split Operations
 

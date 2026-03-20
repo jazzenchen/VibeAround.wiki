@@ -1,6 +1,6 @@
 # Channel 配置指南
 
-VibeAround 支持两个 IM 渠道：**Telegram** 和 **飞书 (Lark)**。两者都是可选的，按需在 `src/settings.json` 中配置。
+VibeAround 支持两个 IM 渠道：**Telegram** 和 **飞书 (Lark)**。两者都是可选的，按需在 `~/.vibearound/settings.json` 中配置。
 
 ---
 
@@ -12,7 +12,7 @@ VibeAround 支持两个 IM 渠道：**Telegram** 和 **飞书 (Lark)**。两者�
 2. 发送 `/newbot`，按提示设置名称和用户名
 3. BotFather 会返回一个 bot token，格式如 `123456789:AAHxxxxxxx`
 
-### 2. 配置 settings.json
+### 2. 配置 `~/.vibearound/settings.json`
 
 ```json
 {
@@ -67,7 +67,7 @@ Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 
 2. 创建一个企业自建应用
 3. 在凭证页面记下 **App ID** 和 **App Secret**
 
-### 2. 配置 settings.json
+### 2. 配置 `~/.vibearound/settings.json`
 
 ```json
 {
@@ -151,12 +151,12 @@ Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 
 | `/cli_opencode` | 切换到 OpenCode |
 | `/cli_codex` | 切换到 Codex |
 
-`settings.json` 中的 `default_agent` 控制首次消息使用的 agent（默认 `claude`）。
+`~/.vibearound/settings.json` 中的 `default_agent` 控制首次消息使用的 agent（默认 `claude`）。
 
 ---
 
 ## 注意事项
 
 - 两个渠道都是**单任务模式**——agent 忙碌时新消息会收到"请等待"回复
-- 目前只支持 **1:1 对话**，群聊暂不在范围内
+- 当前支持 **1:1 对话**（飞书、Telegram）
 - 飞书需要 tunnel（公网 URL）来接收 webhook；Telegram 不需要（使用长轮询）

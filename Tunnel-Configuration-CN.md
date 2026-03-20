@@ -12,7 +12,7 @@ VibeAround 通过 tunnel 将本地 web dashboard（端口 `5182`）暴露到公�
 
 ## 选择 Provider
 
-在 `src/settings.json` 中设置 `tunnel.provider`：
+在 `~/.vibearound/settings.json` 中设置 `tunnel.provider`：
 
 ```json
 {

@@ -1,6 +1,6 @@
 # Channel Configuration
 
-VibeAround supports two IM channels: **Telegram** and **Feishu (Lark)**. Both are optional — configure whichever you need in `src/settings.json`.
+VibeAround supports two IM channels: **Telegram** and **Feishu (Lark)**. Both are optional — configure whichever you need in `~/.vibearound/settings.json`.
 
 ---
 
@@ -12,7 +12,7 @@ VibeAround supports two IM channels: **Telegram** and **Feishu (Lark)**. Both ar
 2. Send `/newbot`, follow the prompts to set a name and username
 3. BotFather will return a bot token like `123456789:AAHxxxxxxx`
 
-### 2. Configure settings.json
+### 2. Configure `~/.vibearound/settings.json`
 
 ```json
 {
@@ -67,7 +67,7 @@ Control what the bot sends back to you:
 2. Create a new custom app (企业自建应用)
 3. Note the **App ID** and **App Secret** from the app credentials page
 
-### 2. Configure settings.json
+### 2. Configure `~/.vibearound/settings.json`
 
 ```json
 {
@@ -153,12 +153,12 @@ Both channels share the same command set:
 | `/cli_opencode` | Switch to OpenCode agent |
 | `/cli_codex` | Switch to Codex agent |
 
-The `default_agent` setting in `settings.json` controls which agent is used on first message (default: `claude`).
+The `default_agent` setting in `~/.vibearound/settings.json` controls which agent is used on first message (default: `claude`).
 
 ---
 
 ## Notes
 
 - Both channels enforce **one task at a time** per chat — if the agent is busy, new messages get a "please wait" reply.
-- VibeAround currently only supports **1:1 conversations**. Group chats are out of scope for now.
+- VibeAround currently supports **1:1 conversations** (Feishu and Telegram).
 - Feishu requires a tunnel (public URL) for webhooks; Telegram does not (it uses long polling).
