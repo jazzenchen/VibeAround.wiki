@@ -1,12 +1,31 @@
 # Channel Configuration
 
-VibeAround supports two IM channels: **Telegram** and **Feishu (Lark)**. Both are optional — configure whichever you need in `~/.vibearound/settings.json`.
+VibeAround supports chat-based channel access through plugins. At the moment, the documented official channels are:
 
----
+- Telegram
+- Feishu (Lark)
 
-## Required: Install Channel Plugins First
+## Runtime model
 
-Before configuring channels, install the plugin repositories and place build outputs under:
+Channels are transport surfaces managed by the runtime. They are not independent products with their own session truth.
+
+That means:
+
+- channels bring messages into the system
+- the session layer owns conversation state and active-agent semantics
+- the channel layer renders results back to the user
+
+This is why IM channels and web chat can share one session model even though they use different transports.
+
+## How channels are loaded
+
+Channel plugins are separate runtime components.
+
+For each enabled channel, the runtime expects a built plugin entry at:
+
+- `~/.vibearound/plugins/<channel>/dist/main.js`
+
+Examples:
 
 - `~/.vibearound/plugins/telegram/dist/main.js`
 - `~/.vibearound/plugins/feishu/dist/main.js`
@@ -16,17 +35,27 @@ Official plugin repositories:
 - [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
 - [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
 
----
+## Configuration prerequisites
+
+Before a channel can start successfully, the runtime generally needs:
+
+- the channel to be enabled in configuration
+- required credentials for that channel
+- the built plugin runtime in the expected plugin directory
+
+If any of those are missing, the channel may remain unavailable even though it appears configured.
 
 ## Telegram
 
-### 1. Create a Bot
+### Create a bot
 
-1. Open Telegram, search for [@BotFather](https://t.me/BotFather)
-2. Send `/newbot`, follow the prompts to set a name and username
-3. BotFather will return a bot token like `123456789:AAHxxxxxxx`
+1. open Telegram
+2. talk to [@BotFather](https://t.me/BotFather)
+3. create a bot and obtain the bot token
 
-### 2. Configure `~/.vibearound/settings.json`
+### Configure credentials
+
+Add the Telegram section to `~/.vibearound/settings.json`:
 
 ```json
 {
@@ -38,15 +67,42 @@ Official plugin repositories:
 }
 ```
 
-### 3. How It Works
+### Notes
 
-Telegram uses **long polling** — the bot actively polls Telegram servers for new messages. No webhook URL or public endpoint is needed for Telegram.
+- Telegram typically works through polling-style plugin behavior
+- if Telegram access is network-restricted in your region, configure proxy settings as needed
 
-Once the app starts, it will call `getMe` to verify the token. If the API is unreachable (e.g. in regions where Telegram is blocked), set the `HTTPS_PROXY` environment variable.
+## Feishu (Lark)
 
-### 4. Optional: Verbose Output
+### Create an app
 
-Control what the bot sends back to you:
+1. create a custom app in the [Feishu Open Platform](https://open.feishu.cn/app)
+2. obtain the app credentials
+3. grant the required permissions in the Feishu console
+
+### Configure credentials
+
+```json
+{
+  "channels": {
+    "feishu": {
+      "app_id": "YOUR_FEISHU_APP_ID",
+      "app_secret": "YOUR_FEISHU_APP_SECRET"
+    }
+  }
+}
+```
+
+### Notes
+
+- Feishu is connected through the installed channel plugin runtime
+- exact transport details are plugin-specific and may evolve independently of the host wiki
+
+## Optional verbose settings
+
+Channel plugins may support additional verbose output options.
+
+Example:
 
 ```json
 {
@@ -62,97 +118,31 @@ Control what the bot sends back to you:
 }
 ```
 
-- `show_thinking` — show agent reasoning/thinking blocks (default: `false`)
-- `show_tool_use` — show tool call and result blocks (default: `false`)
+The exact supported keys depend on the channel plugin implementation.
 
-### 5. Supported Message Types
+## Commands and control flow
 
-- **Text messages** — sent to the agent as-is
-- **Callback queries** — inline button clicks (e.g. from `/start` interactive card)
-- Non-text messages (images, files, etc.) are currently ignored with a prompt to send text
+Channels are part of the same session model as web chat.
 
----
+In practice, this means:
 
-## Feishu (Lark)
+- the first message uses the configured default agent unless the session already chose another one
+- channel-specific command adapters may expose agent-switch or help commands
+- session-level command meaning is centralized even when the user triggers it from a chat surface
 
-### 1. Create a Feishu App
+## Troubleshooting checklist
 
-1. Go to [Feishu Open Platform](https://open.feishu.cn/app)
-2. Create a new custom app (企业自建应用)
-3. Note the **App ID** and **App Secret** from the app credentials page
+If a channel does not work as expected, check these items first:
 
-### 2. Configure `~/.vibearound/settings.json`
+- is the channel enabled in `~/.vibearound/settings.json`?
+- are the required credentials present and valid?
+- does `~/.vibearound/plugins/<channel>/dist/main.js` exist?
+- is this a channel startup problem or a session-level routing problem?
+- if agent switching seems wrong, is the issue about default agent or active agent for the current session?
 
-```json
-{
-  "channels": {
-    "feishu": {
-      "app_id": "YOUR_FEISHU_APP_ID",
-      "app_secret": "YOUR_FEISHU_APP_SECRET"
-    }
-  }
-}
-```
+## Related pages
 
-### 3. Runtime Mode
-
-Feishu runs through the installed channel plugin process and connects to Feishu via the plugin's long-connection mode. It is no longer documented as a webhook setup flow in VibeAround wiki.
-
-### 4. Required Permissions
-
-In the Feishu app console, add the required permissions. You can import them in bulk via JSON:
-
-```json
-{"scopes": {"tenant": ["aily:file:read","aily:file:write","application:application.app_message_stats.overview:readonly","application:application:self_manage","application:bot.menu:write","cardkit:card:write","contact:user.employee_id:readonly","corehr:file:download","event:ip_list","im:chat.access_event.bot_p2p_chat:read","im:chat.members:bot_access","im:message","im:message.group_at_msg:readonly","im:message.p2p_msg:readonly","im:message:readonly","im:message:send_as_bot","im:resource"],"user": ["aily:file:read","aily:file:write","im:chat.access_event.bot_p2p_chat:read"]}}
-```
-
-### 5. Optional: Verbose Output
-
-Same as Telegram:
-
-```json
-{
-  "channels": {
-    "feishu": {
-      "app_id": "YOUR_FEISHU_APP_ID",
-      "app_secret": "YOUR_FEISHU_APP_SECRET",
-      "verbose": {
-        "show_thinking": false,
-        "show_tool_use": true
-      }
-    }
-  }
-}
-```
-
-### 6. Supported Message Types
-
-- **Text messages** — sent to the agent
-- **File messages** — file is downloaded and passed to the agent as an attachment
-- **Image messages** — image is downloaded and passed to the agent as an attachment
-- **Quoted replies** — if you reply to a file/image message with text, the attachment from the quoted message is also included
-
----
-
-## Bot Commands
-
-Both channels share the same command set:
-
-| Command | Description |
-|---------|-------------|
-| `/start` | Show interactive agent picker card |
-| `/help` | List all available commands |
-| `/cli_claude` | Switch to Claude Code agent |
-| `/cli_gemini` | Switch to Gemini CLI agent |
-| `/cli_opencode` | Switch to OpenCode agent |
-| `/cli_codex` | Switch to Codex agent |
-
-The `default_agent` setting in `~/.vibearound/settings.json` controls which agent is used on first message (default: `claude`).
-
----
-
-## Notes
-
-- Both channels enforce **one task at a time** per chat — if the agent is busy, new messages get a "please wait" reply.
-- VibeAround currently supports **1:1 conversations** (Feishu and Telegram).
-- Channel startup requires corresponding plugin installation and successful plugin initialization.
+- [Setup Guide](Setup-Guide)
+- [Architecture](Architecture)
+- [Operational Semantics](Operational-Semantics)
+- [FAQ / Troubleshooting](FAQ-and-Troubleshooting)

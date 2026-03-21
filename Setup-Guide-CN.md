@@ -1,106 +1,116 @@
 # 安装与运行指南
 
-本页用于说明当前 VibeAround 架构下的安装、配置与运行方式。
+本页说明如何在本地机器上安装、配置并启动 VibeAround。
 
 ## 前置依赖
 
-- Rust 1.78+
-- Bun 1.3+
-- Node.js 18+（用于频道插件）
-- `tmux`（推荐，用于跨设备会话持久化）
+请先安装以下依赖：
 
-## 构建与启动
+- Rust 1.78 或更高版本
+- Bun 1.3 或更高版本
+- Node.js 18 或更高版本
+- `tmux`（推荐，用于持久化会话）
+
+## 仓库结构说明
+
+大多数运行与构建操作都在 `src/` 目录下完成。
 
 ```bash
 cd src
+```
+
+## 安装依赖
+
+```bash
 bun install
+```
+
+## 预构建前端资源
+
+```bash
 bun run prebuild
+```
+
+这一步会准备桌面端与服务端运行所需的前端资源。
+
+## 启动开发环境
+
+```bash
 bun run dev
 ```
 
-启动后可从托盘菜单打开 Web 控制台。终端日志中会输出 tunnel URL 与访问密码。
+通常会同时启动：
 
-## 配置文件位置
+- desktop tray frontend
+- web frontend
+- Rust server
+- desktop app shell
 
-当前版本从以下路径读取配置：
+## 首次运行流程
+
+启动后建议按以下顺序操作：
+
+1. 打开桌面应用
+2. 完成 onboarding
+3. 选择启用哪些 agents，并设置默认 agent
+4. 从托盘或 desktop UI 打开 web dashboard
+
+## 配置文件路径
+
+运行时实际生效的配置文件位于：
 
 - `~/.vibearound/settings.json`
 
-不再直接使用仓库中的 `src/settings.json`。仓库内配置仅作开发种子用途。
+这是当前运行时的唯一主要配置来源。仓库内的配置文件不作为最终用户的运行时配置入口。
 
-## IM 频道插件
+## 运行时目录
 
-VibeAround 将每个 IM 频道作为独立 Node.js 插件进程运行，并通过 stdio JSON-RPC 2.0 与 Host 通信。
+常见运行时路径包括：
 
-### 插件加载路径
+- 配置文件：`~/.vibearound/settings.json`
+- channel 插件：`~/.vibearound/plugins/<channel>/dist/main.js`
+- 用户数据与应用状态：位于 `~/.vibearound/` 下
 
-对于 `~/.vibearound/settings.json` 中启用的每个频道，Host 会尝试加载：
+## 安装 channel 插件
 
-- `~/.vibearound/plugins/<channel_name>/dist/main.js`
-
-示例：
-
-- `~/.vibearound/plugins/telegram/dist/main.js`
-- `~/.vibearound/plugins/feishu/dist/main.js`
-
-### 官方插件源码（git 仓库）
-
-官方频道插件源码维护在独立仓库中：
+Channel 插件是独立的运行时组件。官方插件仓库：
 
 - [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
 - [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
 
-从源码构建：
+插件需要先构建，再放到以下路径：
 
-```bash
-# Telegram
-git clone https://github.com/jazzenchen/vibearound-plugin-telegram.git
-cd vibearound-plugin-telegram
-npm install
-npm run build
+- `~/.vibearound/plugins/telegram/dist/main.js`
+- `~/.vibearound/plugins/feishu/dist/main.js`
 
-# Feishu
-git clone https://github.com/jazzenchen/vibearound-plugin-feishu.git
-cd vibearound-plugin-feishu
-npm install
-npm run build
-```
-
-安装到运行时目录：
-
-- 复制 `vibearound-plugin-telegram` 到 `~/.vibearound/plugins/telegram`
-- 复制 `vibearound-plugin-feishu` 到 `~/.vibearound/plugins/feishu`
-
-请确认目标目录下都存在 `dist/main.js`。
-
-### 凭据配置
-
-编辑 `~/.vibearound/settings.json`：
-
-```json
-{
-  "channels": {
-    "telegram": {
-      "bot_token": "PASTE_BOT_TOKEN_HERE"
-    },
-    "feishu": {
-      "app_id": "PASTE_APP_ID_HERE",
-      "app_secret": "PASTE_APP_SECRET_HERE"
-    }
-  }
-}
-```
+详细步骤见 [Channel 配置指南](Channel-Configuration-CN)。
 
 ## Tunnel 配置
 
-在 `~/.vibearound/settings.json` 中配置 tunnel provider：
+如果你希望从本地网络之外访问 dashboard，需要配置 tunnel provider。
 
-- `cloudflare`
-- `ngrok`
-- `localtunnel`（若你的运行环境已启用）
+当前支持：
 
-不同 provider 的详细步骤请见 Tunnel 专项 Wiki 页面。
+- Localtunnel
+- Ngrok
+- Cloudflare Tunnel
 
-## Roadmap 说明
+详见 [Tunnel 配置指南](Tunnel-Configuration-CN)。
 
-下一步重点架构演进是 CLI 插件化：将各类 agent CLI 适配器也改为类似频道插件的可加载形态。
+## 建议验收项
+
+安装完成后，建议检查以下项目：
+
+- desktop app 可以正常打开
+- web dashboard 可以正常加载
+- 可以创建 terminal session
+- 至少有一个已启用的 agent 可用
+- 如已配置，channel plugins 可以成功启动
+- 如已配置，tunnel 能正常暴露 dashboard URL
+
+## 相关页面
+
+- [产品入口说明](Product-Surfaces-CN)
+- [架构说明](Architecture-CN)
+- [配置模型](Configuration-Model-CN)
+- [构建与打包](Build-and-Packaging-CN)

@@ -1,106 +1,116 @@
 # Setup Guide
 
-This page documents installation, configuration, and runtime setup for the current VibeAround architecture.
+This page explains how to install, configure, and launch VibeAround on a local machine.
 
 ## Prerequisites
 
-- Rust 1.78+
-- Bun 1.3+
-- Node.js 18+ (for channel plugins)
-- `tmux` (recommended for multi-device persistent sessions)
+Install the following first:
 
-## Build and Run
+- Rust 1.78 or newer
+- Bun 1.3 or newer
+- Node.js 18 or newer
+- `tmux` (recommended for persistent sessions)
+
+## Repository layout
+
+Most runtime and build work happens inside `src/`.
 
 ```bash
 cd src
+```
+
+## Install dependencies
+
+```bash
 bun install
+```
+
+## Prepare frontend assets
+
+```bash
 bun run prebuild
+```
+
+This prepares the frontend assets used by the desktop and server runtime.
+
+## Start the development environment
+
+```bash
 bun run dev
 ```
 
-After startup, open the web dashboard from the tray menu. Tunnel URL and password are printed in terminal logs.
+Typical development startup includes:
 
-## Configuration Location
+- desktop tray frontend
+- web frontend
+- Rust server
+- desktop app shell
 
-Current versions load config from:
+## First-run flow
+
+After startup:
+
+1. open the desktop app
+2. finish onboarding
+3. choose enabled agents and the default agent
+4. open the web dashboard from the tray or desktop UI
+
+## Configuration path
+
+The active runtime configuration lives at:
 
 - `~/.vibearound/settings.json`
 
-Not from repository path `src/settings.json`. The in-repo file is only a seed for development.
+This is the main source of truth at runtime. Files inside the repository are not the user-facing configuration source.
 
-## Channel Plugins (IM Bots)
+## Runtime directories
 
-VibeAround runs each IM channel as a separate Node.js channel plugin process, connected to host by stdio JSON-RPC 2.0.
+Common runtime paths:
 
-### Plugin loading path
+- configuration: `~/.vibearound/settings.json`
+- channel plugins: `~/.vibearound/plugins/<channel>/dist/main.js`
+- user data and app state: under `~/.vibearound/`
 
-For each enabled channel in `~/.vibearound/settings.json`, host tries to load plugin entry:
+## Installing channel plugins
 
-- `~/.vibearound/plugins/<channel_name>/dist/main.js`
-
-Examples:
-
-- `~/.vibearound/plugins/telegram/dist/main.js`
-- `~/.vibearound/plugins/feishu/dist/main.js`
-
-### Official plugin sources (git repositories)
-
-Official channel plugin source code is maintained in separate repositories:
+Channel plugins are separate runtime components. Official plugin repositories:
 
 - [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
 - [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
 
-Build from source:
+A plugin must be built and placed under:
 
-```bash
-# Telegram
-git clone https://github.com/jazzenchen/vibearound-plugin-telegram.git
-cd vibearound-plugin-telegram
-npm install
-npm run build
+- `~/.vibearound/plugins/telegram/dist/main.js`
+- `~/.vibearound/plugins/feishu/dist/main.js`
 
-# Feishu
-git clone https://github.com/jazzenchen/vibearound-plugin-feishu.git
-cd vibearound-plugin-feishu
-npm install
-npm run build
-```
+See [Channel Configuration](Channel-Configuration) for details.
 
-Install to runtime plugin directory:
+## Tunnel setup
 
-- copy `vibearound-plugin-telegram` to `~/.vibearound/plugins/telegram`
-- copy `vibearound-plugin-feishu` to `~/.vibearound/plugins/feishu`
+If you want to access the dashboard outside the local network, configure a tunnel provider.
 
-Validate that both target directories contain `dist/main.js`.
+Supported providers:
 
-### Configure credentials
+- Localtunnel
+- Ngrok
+- Cloudflare Tunnel
 
-Edit `~/.vibearound/settings.json`:
+See [Tunnel Configuration](Tunnel-Configuration).
 
-```json
-{
-  "channels": {
-    "telegram": {
-      "bot_token": "PASTE_BOT_TOKEN_HERE"
-    },
-    "feishu": {
-      "app_id": "PASTE_APP_ID_HERE",
-      "app_secret": "PASTE_APP_SECRET_HERE"
-    }
-  }
-}
-```
+## Recommended verification checklist
 
-## Tunnel Setup
+After installation, verify these items:
 
-Configure tunnel provider in `~/.vibearound/settings.json`:
+- the desktop app opens successfully
+- the web dashboard loads
+- terminal sessions can be created
+- at least one enabled agent is available
+- if configured, channel plugins start successfully
+- if configured, the tunnel exposes the dashboard URL
 
-- `cloudflare`
-- `ngrok`
-- `localtunnel` (if enabled in your runtime)
+## Related pages
 
-See dedicated tunnel wiki page for full provider-specific setup.
-
-## Roadmap Note
-
-The next major architecture step is CLI pluginization: making agent CLI adapters loadable as plugins, similar to current channel plugins.
+- [Product Surfaces](Product-Surfaces)
+- [Architecture](Architecture)
+- [Configuration Model](Configuration-Model)
+- [Build and Packaging](Build-and-Packaging)

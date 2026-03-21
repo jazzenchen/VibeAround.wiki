@@ -1,18 +1,36 @@
 # Tunnel 配置指南
 
-VibeAround 通过 tunnel 将本地 web dashboard（端口 `5182`）暴露到公网。以下场景需要 tunnel：
+Tunnel 用于把本地 web dashboard 暴露到公网 URL。
 
-- 从外部网络访问 web dashboard
-- 飞书 webhook 回调（飞书需要推送事件到你的公网 URL）
-- 分享预览链接
+以下场景会用到 tunnel：
 
-支持三种 provider：**Localtunnel**（默认）、**Ngrok** 和 **Cloudflare Tunnel**。
+- 从本地网络外访问 dashboard
+- 在没有局域网直连条件的移动设备上访问 dashboard
+- 为远程工作流提供稳定的公网入口
 
----
+## Tunnel 在运行时中的角色
 
-## 选择 Provider
+Tunnel 不是一个独立的 product surface，它是 web dashboard 的访问层。
 
-在 `~/.vibearound/settings.json` 中设置 `tunnel.provider`：
+这意味着 tunnel 配置主要影响：
+
+- dashboard 如何被远程访问
+- 公网入口是稳定的还是临时的
+- 移动端和跨网络访问是否方便
+
+它不会改变底层的 session 模型或 agent 语义。
+
+## 支持的 providers
+
+当前文档覆盖这些 providers：
+
+- Localtunnel
+- Ngrok
+- Cloudflare Tunnel
+
+## 选择 provider
+
+在 `~/.vibearound/settings.json` 中配置：
 
 ```json
 {
@@ -21,60 +39,36 @@ VibeAround 通过 tunnel 将本地 web dashboard（端口 `5182`）暴露到公�
   }
 }
 ```
-
-可选值：`"localtunnel"`（默认）、`"ngrok"`、`"cloudflare"`。
-
----
 
 ## Localtunnel
 
-默认 provider，零配置即可使用。
+Localtunnel 适合快速拿到一个公网 URL。
 
-### 工作原理
+### 特点
 
-VibeAround 启动 `npx localtunnel --port 5182`，从 stdout 解析公网 URL。URL 是随机的，每次重启都会变。
+- 配置最少
+- 每次重启 URL 可能变化
+- 根据服务行为，可能需要额外的访问密码步骤
 
-### 前置条件
+### 适用场景
 
-- 安装 Node.js / npx
+适合：
 
-### 配置
-
-不需要额外配置，设置 provider 或直接省略即可：
-
-```json
-{
-  "tunnel": {
-    "provider": "localtunnel"
-  }
-}
-```
-
-### Tunnel 密码
-
-Localtunnel 有防滥用机制：访问者需要输入"密码"，即你服务器的公网 IP。VibeAround 会自动从 `https://loca.lt/mytunnelpassword` 获取并输出到终端。
-
-### 局限性
-
-- URL 每次重启都变（没有固定域名）
-- 首次访问需要输入 tunnel 密码
-- 偶尔不稳定——免费服务可能较慢或宕机
-
----
+- 快速测试
+- 临时分享
+- 希望用最低配置成本起步
 
 ## Ngrok
 
-稳定、快速，支持固定域名。使用 [ngrok Rust SDK](https://github.com/ngrok/ngrok-rust)，不需要安装 CLI。
+如果你需要更稳定的远程入口，并且已经在使用 ngrok 生态，Ngrok 是更方便的选择。
 
-### 前置条件
+### 特点
 
-1. 在 [ngrok.com](https://ngrok.com) 注册
-2. 从 [ngrok dashboard](https://dashboard.ngrok.com/get-started/your-authtoken) 获取 auth token
-3. （可选）在 ngrok dashboard 中预留一个静态域名
+- 稳定性较好
+- 基于 token 配置
+- 视 ngrok 套餐与配置而定，可以支持固定域名
 
-### 配置
-
-最简配置（每次随机 URL）：
+示例：
 
 ```json
 {
@@ -87,62 +81,25 @@ Localtunnel 有防滥用机制：访问者需要输入"密码"，即你服务器
 }
 ```
 
-使用固定域名（URL 重启后不变）：
+### 适用场景
 
-```json
-{
-  "tunnel": {
-    "provider": "ngrok",
-    "ngrok": {
-      "auth_token": "YOUR_NGROK_AUTH_TOKEN",
-      "domain": "your-reserved-domain.ngrok-free.app"
-    }
-  }
-}
-```
+适合：
 
-### 注意
-
-- 免费计划包含一个静态域名
-- 如果 `domain` 与你 ngrok 账户中预留的域名不匹配，tunnel 会启动失败
-- ngrok 通过 Rust SDK 在进程内连接，不是独立的 CLI 进程
-
----
+- 希望获得更便捷的托管式 tunnel 体验
+- 希望比快速测试方案更稳定
+- 希望更容易获得可重复使用的公网入口
 
 ## Cloudflare Tunnel
 
-适合生产环境。固定域名、无密码提示、全球 CDN 加速。需要 Cloudflare 账户和域名。
+如果你要长期运行，或者需要自定义域名，Cloudflare Tunnel 更合适。
 
-### 前置条件
+### 特点
 
-1. 拥有 Cloudflare 账户和一个域名（DNS 托管在 Cloudflare）
-2. 安装 `cloudflared`：
-   ```bash
-   # macOS
-   brew install cloudflared
+- 公网 hostname 稳定
+- 正常情况下没有密码中间页
+- 适合常驻型部署
 
-   # Linux
-   # 参考 https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
-   ```
-3. 在 [Cloudflare Zero Trust 控制台](https://one.dash.cloudflare.com/) 创建 tunnel：
-   - 进入 **Networks → Connectors → Create a tunnel**
-   - 选择 **Cloudflared** 连接器
-   - 按提示安装
-4. 获取 tunnel token（二选一）：
-   - 在 Connectors 的 Overview 页面，找到 `sudo cloudflared service install <base64字符串>`，那串 base64 就是 token
-   - 或者命令行：
-     ```bash
-     cloudflared tunnel login
-     cloudflared tunnel token <tunnel名称>
-     ```
-5. 为 tunnel 配置 **Public Hostname**：
-   - 在 tunnel 列表中点击刚创建的 tunnel 右侧三个点按钮，进入配置
-   - 在 **Published application routes** 中添加路由
-   - Subdomain：如 `va`
-   - Domain：你的 Cloudflare 域名
-   - Service Type：`HTTP`，URL：`localhost:5182`
-
-### 配置
+示例：
 
 ```json
 {
@@ -156,50 +113,31 @@ Localtunnel 有防滥用机制：访问者需要输入"密码"，即你服务器
 }
 ```
 
-- `tunnel_token` — 来自 `cloudflared tunnel run --token <TOKEN>` 的 token（长 base64 字符串）
-- `hostname` — 你在 Cloudflare 控制台配置的公网主机名（如 `vibe.yourdomain.com`）
+### 适用场景
 
-### 工作原理
+适合：
 
-VibeAround 启动 `cloudflared tunnel run --token <TOKEN>` 子进程。公网 URL 从 `hostname` 配置构建，因为 Cloudflare Named Tunnel 的 URL 是固定的。
+- 想要稳定的域名型接入
+- 需要长期运行或常驻访问
+- 希望获得更强的运维一致性
 
-### 注意
+## 运维建议
 
-- `tunnel_token` 和 `hostname` 都是必填项——缺少任一项 tunnel 都无法启动
-- hostname 必须与 Cloudflare 控制台中 Public Hostname 的配置一致
-- Cloudflare Tunnel 免费（包含在免费计划中）
+选择 provider 时，可以这样理解：
 
----
+- 快速测试用 Localtunnel
+- 想要便捷托管体验用 Ngrok
+- 想要稳定域名和长期运行用 Cloudflare Tunnel
 
-## Preview Base URL
+排查 tunnel 问题时，建议优先问这些问题：
 
-如果你希望预览链接（在 IM 消息中分享的）使用特定 URL 而非自动检测的 tunnel URL：
+- 这是 provider 配置问题，还是 dashboard/runtime 本身的问题？
+- provider 对应的必填字段是否齐全？
+- 当前预期的公网 URL 是临时的，还是稳定的？
+- 当前选择的 provider 是否真的符合使用场景？
 
-```json
-{
-  "preview_base_url": "https://your-custom-domain.com"
-}
-```
+## 相关页面
 
-这会覆盖 tunnel URL 用于生成预览链接。适用于在 tunnel 前面有反向代理或自定义域名的场景。
-
----
-
-## 对比
-
-| 特性 | Cloudflare Tunnel | Ngrok (免费版) | Localtunnel |
-|---|---|---|---|
-| 稳定性 | ⭐⭐⭐⭐⭐ 极高 | ⭐⭐⭐⭐ 较高 | ⭐⭐ 极差（经常宕机） |
-| 流量/带宽 | 不限（限非大文件流媒体） | 每月 1 GB 带宽限制 | 不限（但速度极慢） |
-| 请求频率限制 | 极高（基本遇不到） | 限制极严（几十个并发就报错） | 无硬性限制 |
-| 自定义域名 | ✅ 免费绑定自己的顶级域名 | ❌ 只能用官方分配的固定长域名 | ✅ 支持自定义二级前缀 |
-| 使用门槛 | 较高（需域名、需配置 Token） | 极低（一行命令直接跑） | 极低（需 Node 环境） |
-| HTTPS 证书 | 自动签发，永久免费 | 自动提供 | 自动提供（但证书常报错） |
-| 密码/中间页 | 无 | 免费版有提示页 | 有（IP 验证） |
-| 需要 CLI | 是（`cloudflared`） | 否（Rust SDK） | npx (Node.js) |
-
-### 推荐
-
-- **快速测试** → Localtunnel（零配置）
-- **日常使用 + 飞书** → Ngrok 或 Cloudflare（稳定 URL 用于 webhook）
-- **生产环境 / 长期运行** → Cloudflare Tunnel（免费、快速、无中间页）
+- [安装与运行指南](Setup-Guide-CN)
+- [配置模型](Configuration-Model-CN)
+- [FAQ / Troubleshooting](FAQ-and-Troubleshooting-CN)

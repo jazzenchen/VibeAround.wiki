@@ -1,18 +1,36 @@
 # Tunnel Configuration
 
-VibeAround uses tunnels to expose your local web dashboard (port `5182`) to the internet. This is required for:
+A tunnel exposes the local web dashboard to a public URL.
 
-- Accessing the web dashboard from outside your local network
-- Feishu webhook callbacks (Feishu pushes events to your public URL)
-- Sharing preview links
+This is useful when you want to:
 
-Three providers are supported: **Localtunnel** (default), **Ngrok**, and **Cloudflare Tunnel**.
+- access the dashboard from outside the local network
+- open the dashboard from mobile devices without direct LAN access
+- use a stable public entry for remote workflows
 
----
+## Runtime role of a tunnel
 
-## Provider Selection
+A tunnel is not a separate product surface. It is an access layer for the web dashboard.
 
-Set `tunnel.provider` in `~/.vibearound/settings.json`:
+That means tunnel settings mainly affect:
+
+- how the dashboard becomes reachable remotely
+- whether the public entry is stable or temporary
+- how convenient mobile and cross-network access will be
+
+It does not change the session model or agent semantics underneath.
+
+## Supported providers
+
+VibeAround documents these providers:
+
+- Localtunnel
+- Ngrok
+- Cloudflare Tunnel
+
+## Provider selection
+
+Set the provider in `~/.vibearound/settings.json`:
 
 ```json
 {
@@ -21,60 +39,36 @@ Set `tunnel.provider` in `~/.vibearound/settings.json`:
   }
 }
 ```
-
-Valid values: `"localtunnel"` (default), `"ngrok"`, `"cloudflare"`.
-
----
 
 ## Localtunnel
 
-The default provider. Zero configuration needed — just works out of the box.
+Localtunnel is the lightest way to get a public URL quickly.
 
-### How It Works
+### Characteristics
 
-VibeAround spawns `npx localtunnel --port 5182` and parses the public URL from stdout. The URL is random and changes every time you restart.
+- minimal setup
+- changing URL across restarts
+- may require an access password step depending on service behavior
 
-### Prerequisites
+### Best fit
 
-- Node.js / npx installed
+Use Localtunnel when you want:
 
-### Configuration
-
-No settings needed. Just set (or omit) the provider:
-
-```json
-{
-  "tunnel": {
-    "provider": "localtunnel"
-  }
-}
-```
-
-### Tunnel Password
-
-Localtunnel uses an anti-abuse mechanism: visitors must enter a "password" which is your server's public IP address. VibeAround fetches this automatically from `https://loca.lt/mytunnelpassword` and logs it to the terminal.
-
-### Limitations
-
-- URL changes on every restart (no static domain)
-- Requires the tunnel password step for first-time visitors
-- Occasionally unstable — the free service can be slow or down
-
----
+- quick testing
+- temporary sharing
+- the lowest setup cost
 
 ## Ngrok
 
-Stable, fast, supports static domains. Uses the [ngrok Rust SDK](https://github.com/ngrok/ngrok-rust) — no CLI binary needed.
+Ngrok is suitable when you want a more stable remote entry and already use the ngrok ecosystem.
 
-### Prerequisites
+### Characteristics
 
-1. Sign up at [ngrok.com](https://ngrok.com)
-2. Get your auth token from the [ngrok dashboard](https://dashboard.ngrok.com/get-started/your-authtoken)
-3. (Optional) Reserve a static domain in the ngrok dashboard for a fixed URL
+- good stability
+- token-based setup
+- can support fixed domains depending on your ngrok plan and configuration
 
-### Configuration
-
-Minimal (random URL each time):
+Example:
 
 ```json
 {
@@ -87,66 +81,25 @@ Minimal (random URL each time):
 }
 ```
 
-With a static domain (URL stays the same across restarts):
+### Best fit
 
-```json
-{
-  "tunnel": {
-    "provider": "ngrok",
-    "ngrok": {
-      "auth_token": "YOUR_NGROK_AUTH_TOKEN",
-      "domain": "your-reserved-domain.ngrok-free.app"
-    }
-  }
-}
-```
+Use Ngrok when you want:
 
-### Notes
-
-- The free plan includes one static domain
-- If `domain` is set but doesn't match your ngrok account's reserved domain, the tunnel will fail to start
-- ngrok connects via the Rust SDK (in-process), not a separate CLI process
-
----
+- a convenient managed tunnel experience
+- better stability than quick-test options
+- an easier path to a more repeatable public entry
 
 ## Cloudflare Tunnel
 
-Best for production-like setups. Fixed domain, no password prompts, fast global network. Requires a Cloudflare account and domain.
+Cloudflare Tunnel is suitable for long-running setups and custom domains.
 
-### Prerequisites
+### Characteristics
 
-1. A Cloudflare account with a domain (DNS managed by Cloudflare)
-2. Install `cloudflared`:
-   ```bash
-   # macOS
-   brew install cloudflared
+- stable public hostname
+- no password interstitial in the normal case
+- good fit for always-on setups
 
-   # Linux
-   # See https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
-   ```
-3. Create a tunnel in the [Cloudflare Zero Trust dashboard](https://one.dash.cloudflare.com/):
-   - Go to **Networks → Connectors → Create a tunnel**
-   - Choose **Cloudflared** connector
-   - Follow the install steps
-4. Get the tunnel token (either way):
-   - On the Connectors Overview page, find `sudo cloudflared service install <base64 string>` — that base64 string is the token
-   - Or via CLI:
-     ```bash
-     cloudflared tunnel login
-     cloudflared tunnel token <tunnel-name>
-     ```
-5. Configure a **Public Hostname** for the tunnel:
-   - In the tunnel list, click the three-dot menu on your tunnel and enter its configuration
-   - Under **Published application routes**, add a route
-   - Subdomain: e.g. `va`
-   - Domain: your Cloudflare domain
-   - Service Type: `HTTP`, URL: `localhost:5182`
-6. Enable Always Use HTTPS (recommended):
-   - Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and select your domain
-   - Go to **SSL/TLS → Edge Certificates**
-   - Find **Always Use HTTPS** and toggle it on
-
-### Configuration
+Example:
 
 ```json
 {
@@ -160,50 +113,31 @@ Best for production-like setups. Fixed domain, no password prompts, fast global 
 }
 ```
 
-- `tunnel_token` — the token from `cloudflared tunnel run --token <TOKEN>` (the long base64 string)
-- `hostname` — the public hostname you configured in the Cloudflare dashboard (e.g. `vibe.yourdomain.com`)
+### Best fit
 
-### How It Works
+Use Cloudflare Tunnel when you want:
 
-VibeAround spawns `cloudflared tunnel run --token <TOKEN>` as a child process. The public URL is constructed from the `hostname` config since Cloudflare Named Tunnels have a fixed URL.
+- a stable domain-oriented setup
+- long-running or always-on access
+- stronger operational consistency
 
-### Notes
+## Operational guidance
 
-- Both `tunnel_token` and `hostname` are required — the tunnel won't start without either
-- The hostname must match what you configured in the Cloudflare dashboard's Public Hostname settings
-- Cloudflare Tunnel is free (included in the free plan)
+When choosing a provider:
 
----
+- use Localtunnel for quick testing
+- use Ngrok for convenient managed setup
+- use Cloudflare Tunnel for a stable domain-oriented setup
 
-## Preview Base URL
+When debugging tunnel issues, ask these questions first:
 
-If you want preview links (shared in IM messages) to use a specific URL instead of the auto-detected tunnel URL:
+- is this a provider configuration problem or a dashboard/runtime problem?
+- are the provider-specific required fields present?
+- is the expected public URL temporary or stable?
+- does the current provider match the intended usage pattern?
 
-```json
-{
-  "preview_base_url": "https://your-custom-domain.com"
-}
-```
+## Related pages
 
-This overrides the tunnel URL for preview link generation. Useful when you have a reverse proxy or custom domain in front of the tunnel.
-
----
-
-## Comparison
-
-| Feature | Cloudflare Tunnel | Ngrok (Free) | Localtunnel |
-|---|---|---|---|
-| Stability | ⭐⭐⭐⭐⭐ Very High | ⭐⭐⭐⭐ High | ⭐⭐ Moderate (occasional outages) |
-| Traffic/Bandwidth | Unlimited (no large media streaming) | 1 GB/month limit | Unlimited (but slow) |
-| Rate Limiting | Very high (rarely hit) | Strict (errors at dozens of concurrent) | No hard limit |
-| Custom Domain | ✅ Free, bind your own domain | ❌ Assigned long domain only | ✅ Custom subdomain prefix |
-| Setup Complexity | Higher (needs domain + token) | Very low (one command) | Very low (needs Node) |
-| HTTPS Certificate | Auto-issued, always free | Auto-provided | Auto-provided (but often errors) |
-| Password/Interstitial | None | Interstitial page | Yes (IP-based) |
-| Requires CLI | Yes (`cloudflared`) | No (Rust SDK) | npx (Node.js) |
-
-### Recommendation
-
-- **Quick testing** → Localtunnel (zero config)
-- **Daily use with Feishu** → Ngrok or Cloudflare (stable URL for webhook)
-- **Production / always-on** → Cloudflare Tunnel (free, fast, no interstitials)
+- [Setup Guide](Setup-Guide)
+- [Configuration Model](Configuration-Model)
+- [FAQ / Troubleshooting](FAQ-and-Troubleshooting)

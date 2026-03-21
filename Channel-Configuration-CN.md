@@ -1,12 +1,31 @@
 # Channel 配置指南
 
-VibeAround 支持两个 IM 渠道：**Telegram** 和 **飞书 (Lark)**。两者都是可选的，按需在 `~/.vibearound/settings.json` 中配置。
+VibeAround 通过插件支持聊天类 channel 接入。目前文档中列出的官方 channels 有：
 
----
+- Telegram
+- 飞书（Lark）
 
-## 必需前置：先安装 Channel 插件
+## 运行时模型
 
-在配置渠道前，请先安装插件仓库并确保构建产物位于：
+Channel 是由运行时统一管理的 transport surface，而不是各自独立保存 session 真相的产品。
+
+这意味着：
+
+- channel 负责把消息带入系统
+- session 层负责对话状态和 active-agent 语义
+- channel 层负责把结果渲染回用户入口
+
+也正因为如此，IM channels 和 web chat 虽然 transport 不同，但可以共享同一套 session 模型。
+
+## Channel 是如何加载的
+
+Channel 插件是独立的运行时组件。
+
+对于每个启用的 channel，运行时都期望在以下路径找到构建后的入口：
+
+- `~/.vibearound/plugins/<channel>/dist/main.js`
+
+示例：
 
 - `~/.vibearound/plugins/telegram/dist/main.js`
 - `~/.vibearound/plugins/feishu/dist/main.js`
@@ -16,17 +35,27 @@ VibeAround 支持两个 IM 渠道：**Telegram** 和 **飞书 (Lark)**。两者�
 - [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
 - [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
 
----
+## 配置前提
+
+一个 channel 想要成功启动，运行时通常至少需要：
+
+- 配置中该 channel 处于启用状态
+- 该 channel 所需的凭据已填写
+- 对应的 plugin runtime 已放到预期目录
+
+只要其中任意一项缺失，即使配置看起来存在，channel 也可能仍然不可用。
 
 ## Telegram
 
-### 1. 创建 Bot
+### 创建 bot
 
-1. 打开 Telegram，搜索 [@BotFather](https://t.me/BotFather)
-2. 发送 `/newbot`，按提示设置名称和用户名
-3. BotFather 会返回一个 bot token，格式如 `123456789:AAHxxxxxxx`
+1. 打开 Telegram
+2. 与 [@BotFather](https://t.me/BotFather) 对话
+3. 创建 bot 并拿到 bot token
 
-### 2. 配置 `~/.vibearound/settings.json`
+### 配置凭据
+
+在 `~/.vibearound/settings.json` 中加入 Telegram 配置：
 
 ```json
 {
@@ -38,15 +67,42 @@ VibeAround 支持两个 IM 渠道：**Telegram** 和 **飞书 (Lark)**。两者�
 }
 ```
 
-### 3. 工作原理
+### 说明
 
-Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 服务器拉取新消息，不需要 webhook URL 或公网地址。
+- Telegram 一般通过轮询式插件行为接入
+- 如果所在地区访问 Telegram 受限，需要按实际网络环境配置代理
 
-启动后会调用 `getMe` 验证 token。如果 Telegram API 不可达（比如网络受限地区），设置 `HTTPS_PROXY` 环境变量。
+## 飞书（Lark）
 
-### 4. 可选：输出详细度
+### 创建应用
 
-控制 bot 回复中包含哪些内容：
+1. 在 [飞书开放平台](https://open.feishu.cn/app) 创建企业自建应用
+2. 获取应用凭据
+3. 在飞书控制台授予所需权限
+
+### 配置凭据
+
+```json
+{
+  "channels": {
+    "feishu": {
+      "app_id": "YOUR_FEISHU_APP_ID",
+      "app_secret": "YOUR_FEISHU_APP_SECRET"
+    }
+  }
+}
+```
+
+### 说明
+
+- 飞书通过已安装的 channel plugin runtime 接入
+- 具体传输细节属于插件实现，可以独立于 host wiki 演进
+
+## 可选 verbose 配置
+
+Channel 插件可能支持额外的 verbose 输出选项。
+
+例如：
 
 ```json
 {
@@ -62,95 +118,31 @@ Telegram 使用 **长轮询 (long polling)** 模式——bot 主动向 Telegram 
 }
 ```
 
-- `show_thinking` — 显示 agent 的思考/推理过程（默认 `false`）
-- `show_tool_use` — 显示工具调用和结果（默认 `false`）
+具体支持哪些 key，以对应 channel plugin 的实现为准。
 
-### 5. 支持的消息类型
+## 命令与控制流
 
-- **文本消息** — 直接发送给 agent
-- **回调查询** — 内联按钮点击（如 `/start` 交互卡片）
-- 非文本消息（图片、文件等）暂不支持，会提示发送文本
+Channels 与 web chat 共享同一套 session 模型。
 
----
+这意味着：
 
-## 飞书 (Lark)
+- 首条消息默认使用配置中的 default agent，除非该 session 已切换到其他 agent
+- 某些 channel 可能提供 agent switch、help 等命令适配方式
+- 即使用户是在聊天入口里触发命令，session 级命令语义仍由中心层统一定义
 
-### 1. 创建飞书应用
+## 排查清单
 
-1. 前往 [飞书开放平台](https://open.feishu.cn/app)
-2. 创建一个企业自建应用
-3. 在凭证页面记下 **App ID** 和 **App Secret**
+如果某个 channel 工作不符合预期，建议优先检查：
 
-### 2. 配置 `~/.vibearound/settings.json`
+- `~/.vibearound/settings.json` 中是否已启用该 channel？
+- 所需凭据是否存在且有效？
+- `~/.vibearound/plugins/<channel>/dist/main.js` 是否存在？
+- 这是 channel 启动问题，还是 session 层路由问题？
+- 如果看起来像 agent switch 异常，问题是默认 agent，还是当前 session 的 active agent？
 
-```json
-{
-  "channels": {
-    "feishu": {
-      "app_id": "YOUR_FEISHU_APP_ID",
-      "app_secret": "YOUR_FEISHU_APP_SECRET"
-    }
-  }
-}
-```
+## 相关页面
 
-### 3. 运行方式
-
-飞书通过已安装的 Channel 插件进程接入，插件以长连接模式与飞书通信。当前 VibeAround Wiki 不再使用 webhook 配置流程描述飞书接入。
-
-### 4. 所需权限
-
-在飞书应用控制台的权限管理中添加以下权限，可以直接通过「批量开通」导入 JSON：
-
-```json
-{"scopes": {"tenant": ["aily:file:read","aily:file:write","application:application.app_message_stats.overview:readonly","application:application:self_manage","application:bot.menu:write","cardkit:card:write","contact:user.employee_id:readonly","corehr:file:download","event:ip_list","im:chat.access_event.bot_p2p_chat:read","im:chat.members:bot_access","im:message","im:message.group_at_msg:readonly","im:message.p2p_msg:readonly","im:message:readonly","im:message:send_as_bot","im:resource"],"user": ["aily:file:read","aily:file:write","im:chat.access_event.bot_p2p_chat:read"]}}
-```
-
-### 5. 可选：输出详细度
-
-```json
-{
-  "channels": {
-    "feishu": {
-      "app_id": "YOUR_FEISHU_APP_ID",
-      "app_secret": "YOUR_FEISHU_APP_SECRET",
-      "verbose": {
-        "show_thinking": false,
-        "show_tool_use": true
-      }
-    }
-  }
-}
-```
-
-### 6. 支持的消息类型
-
-- **文本消息** — 发送给 agent
-- **文件消息** — 文件会被下载并作为附件传给 agent
-- **图片消息** — 图片会被下载并作为附件传给 agent
-- **引用回复** — 如果你回复一条文件/图片消息并附带文字，被引用消息的附件也会一并传递
-
----
-
-## Bot 命令
-
-两个渠道共享相同的命令集：
-
-| 命令 | 说明 |
-|------|------|
-| `/start` | 显示交互式 agent 选择卡片 |
-| `/help` | 列出所有可用命令 |
-| `/cli_claude` | 切换到 Claude Code |
-| `/cli_gemini` | 切换到 Gemini CLI |
-| `/cli_opencode` | 切换到 OpenCode |
-| `/cli_codex` | 切换到 Codex |
-
-`~/.vibearound/settings.json` 中的 `default_agent` 控制首次消息使用的 agent（默认 `claude`）。
-
----
-
-## 注意事项
-
-- 两个渠道都是**单任务模式**——agent 忙碌时新消息会收到"请等待"回复
-- 当前支持 **1:1 对话**（飞书、Telegram）
-- 渠道启动依赖对应插件已正确安装并初始化成功
+- [安装与运行指南](Setup-Guide-CN)
+- [架构说明](Architecture-CN)
+- [运行语义](Operational-Semantics-CN)
+- [FAQ / Troubleshooting](FAQ-and-Troubleshooting-CN)
