@@ -1,173 +1,186 @@
 # Architecture
 
-This page describes the current high-level architecture of VibeAround.
+This page explains the stable high-level architecture of VibeAround.
+
+It is written as a user and developer guide to help you understand how the system fits together today.
 
 ## Core idea
 
-VibeAround is organized around three core concepts:
+VibeAround is designed around one shared runtime that can be reached from more than one product surface.
 
-- channels
-- sessions
-- agents
+Instead of treating desktop, web, terminals, and chat channels as separate tools, it tries to keep them aligned around the same runtime meaning:
 
-At a high level:
+- the same session-oriented interaction model
+- the same agent selection model
+- the same terminal and PTY lifecycle model
+- the same channel routing model
 
-- channels receive and deliver user-visible messages
-- sessions hold conversational and execution state
-- agents execute work and stream results back
+That is what allows different entry points to feel like parts of one system.
 
-This separation is what allows desktop, web, and chat-based surfaces to behave like one system instead of several disconnected tools.
+## The main concepts
 
-## Architectural layers
+A simple way to read the architecture is through four concepts:
 
-A useful way to read the architecture is from outside to inside:
+- **channels**: where messages enter and leave the system
+- **sessions**: where chat/session behavior is coordinated
+- **agents**: where coding backends are managed and executed
+- **PTY**: where terminal sessions are spawned, tracked, and attached
 
-1. product surfaces receive user input
-2. channel transports adapt that input into a structured runtime message
-3. session logic decides how the message should be handled
-4. agent runtime executes the work
-5. outbound events are routed back to the originating surface
+Together, these make VibeAround more than a chat UI or terminal launcher. They form the shared runtime behind the product surfaces.
 
-## Main hubs
+## Product surfaces
 
-### ChannelHub
+At the user level, VibeAround currently has three main surfaces:
 
-`ChannelHub` is the unified ingress and egress point for channel traffic.
+- **Desktop app** for onboarding, local control, and runtime visibility
+- **Web dashboard** for terminals, tmux sessions, and chat
+- **IM channels** for lightweight remote access through plugins
 
-Its responsibilities include:
+These surfaces are different in presentation, but they connect to the same underlying runtime model.
 
-- starting channel transports
-- receiving inbound channel messages
-- normalizing structured input into hub-friendly messages
-- forwarding inbound work into the session layer
-- routing outbound notifications back to the correct transport
+## Runtime structure
 
-`ChannelHub` is transport-oriented. It does not own conversational truth. Instead, it ensures that all surfaces enter and leave the runtime through a consistent path.
+At a high level, the current runtime is organized like this:
 
-Channel transports can be:
+- `channel_manager`
+- `session_hub`
+- `agent_manager`
+- `pty`
 
-- external plugins, typically connected over stdio JSON-RPC
-- internal transports, such as the web channel
+### `channel_manager`
 
-### SessionHub
+`channel_manager` is responsible for message ingress and egress.
 
-`SessionHub` owns chat-session behavior.
+It receives user-visible input from different channel transports and sends user-visible output back to the right destination.
 
-Its responsibilities include:
+Examples include:
 
-- creating and locating sessions
-- serializing work per session
-- tracking busy state
-- handling slash commands
-- selecting the active agent for a session
-- dispatching work to the agent layer
+- the internal web channel
+- external plugin-driven channels such as Telegram or Feishu
 
-`SessionHub` is the stateful center of interactive behavior. If the system needs to answer questions such as "which agent should handle the next turn?" or "is this chat currently busy?", the session layer is where that meaning lives.
+Its job is not to decide how a conversation should progress. Its job is to make sure messages enter and leave the runtime consistently.
 
-### AgentHub
+### `session_hub`
 
-`AgentHub` owns agent runtime lifecycle and delivery.
+`session_hub` is the coordination center for chat-session behavior.
 
-Its responsibilities include:
+It is responsible for:
 
-- preparing the correct backend for a session
-- launching or reusing agent processes
-- sending prompts or tasks to the selected backend
-- receiving streamed events from agent backends
-- forwarding those events back toward the session and channel layers
+- resolving and owning session lifecycle
+- buffering normal per-session message flow
+- applying session-level rules
+- publishing events to other runtime managers
 
-`AgentHub` is backend-oriented. It is responsible for how work reaches the selected coding agent, not for how the user entered the system.
+In practical terms, this is the layer that answers questions like:
 
-## Web chat in the current architecture
+- which session does this message belong to?
+- is this session currently busy?
+- should this input advance the normal queue or act like a control request?
 
-The web chat no longer bypasses the hub architecture.
+### `agent_manager`
 
-Instead:
+`agent_manager` is responsible for agent runtime lifecycle and agent-facing delivery.
 
-- `ws_chat` acts as a websocket transport adapter
-- the web surface is modeled as an internal `web` channel
-- `WebChannelManager` manages active websocket connections for that channel
-- inbound websocket messages are translated into structured channel messages before entering `ChannelHub`
-- outbound `ChannelNotification` values are adapted back into websocket messages for the browser
+It handles:
 
-This keeps web chat aligned with the same routing model used by other channels.
+- preparing the selected coding backend
+- starting or reusing runtime state when needed
+- sending work into the selected agent
+- receiving agent-side events and forwarding them back through the runtime
+
+This layer is backend-oriented. It cares about how work reaches Claude Code, Gemini CLI, Codex, OpenCode, and other supported agents.
+
+### `pty`
+
+The PTY domain is now grouped under a single `pty/` module.
+
+It is separated by role:
+
+- `pty/runtime.rs` for low-level PTY process and bridge behavior
+- `pty/session.rs` for PTY session types and registry state
+- `pty/manager.rs` for PTY session lifecycle orchestration
+- `pty/mod.rs` as the stable public entrypoint
+
+This separation helps keep terminal runtime concerns distinct from chat-session concerns.
+
+## How message flow works
+
+A simplified inbound and outbound flow looks like this:
+
+1. a product surface receives user input
+2. a channel transport adapts that input into runtime-friendly structured data
+3. `channel_manager` forwards the request into `session_hub`
+4. `session_hub` resolves the target session and applies session rules
+5. `agent_manager` sends work to the selected agent backend when needed
+6. agent events flow back into `session_hub`
+7. `session_hub` publishes outbound events
+8. `channel_manager` adapts the result back to the correct channel transport
+
+The exact transport can vary, but the runtime meaning stays aligned.
 
 ## Internal and external channels
 
 VibeAround supports two channel categories.
 
+### Internal channels
+
+Internal channels live inside the main runtime process.
+
+Current example:
+
+- the web channel used by the browser-based dashboard and chat
+
 ### External channels
 
 External channels are separate processes, usually plugin-based.
 
-Examples:
+Examples include:
 
-- Telegram plugin
-- Feishu plugin
+- Telegram
+- Feishu
 
-These channels are good when the surface has its own runtime and delivery model outside the host process.
+These channels still participate in the same routing model, even though their transport style is different.
 
-### Internal channels
+## Web chat in the current architecture
 
-Internal channels live inside the host process.
+Web chat is treated as part of the unified routing model.
 
-Current example:
+That means:
 
-- web channel
+- websocket traffic is adapted by the web channel layer
+- the web surface behaves as an internal channel
+- inbound browser messages follow the same runtime path as other channel input
+- outbound messages are routed back through the channel layer to the browser
 
-These channels are useful when the product surface already lives within the main runtime but still benefits from participating in the same routing architecture.
+This keeps web chat aligned with the rest of the system instead of making it a special bypass path.
 
 ## Protocol model
 
-Structured channel traffic uses an ACP-style message schema as a data format. It should be understood as a structured event payload model, not as a separate transport protocol.
+VibeAround uses structured event payloads in an ACP-style shape for runtime communication.
 
-That distinction matters:
+It is useful to separate **payload semantics** from **transport**:
 
 - websocket is a transport
-- stdio JSON-RPC is a transport style for plugins
-- ACP-style structured messages describe the event payloads that move through the routing model
+- stdio JSON-RPC is a transport style often used by plugins
+- ACP-style message payloads describe the structured runtime events themselves
 
-Transport may vary by surface, but the message semantics stay aligned.
-
-## Simplified message flow
-
-A simplified flow looks like this:
-
-1. a channel transport receives a user message
-2. the transport adapts it into structured runtime input
-3. `ChannelHub` normalizes and forwards it
-4. `SessionHub` resolves the session and applies session rules
-5. `AgentHub` sends the work to the selected agent backend
-6. streamed agent output returns upward
-7. `ChannelHub` emits a `ChannelNotification` to the originating channel transport
-8. the transport adapts the output back into surface-specific messages
+This allows multiple surfaces to share one runtime meaning even when they use different transports.
 
 ## Why this architecture matters
 
-This structure gives VibeAround:
+This architecture gives VibeAround several important properties:
 
-- one routing model across product surfaces
-- session-level control over busy state and commands
-- clean separation between transport concerns and agent concerns
-- a clear place for agent selection and switching logic
-- room to add more channels without rewriting the session or agent core
-
-## What this architecture does not mean
-
-The hub split is not intended to make every surface identical.
-
-Surfaces may still differ in:
-
-- interaction style
-- presentation layer
-- supported controls
-- transport implementation details
-
-What stays aligned is the runtime meaning: session behavior, agent selection, and channel-oriented routing.
+- one runtime model across multiple product surfaces
+- clear separation between channel routing, session coordination, agent execution, and PTY management
+- support for persistent terminal workflows
+- room to add more channels without redefining the whole interaction model
+- a clearer mental model for both users and maintainers
 
 ## Related pages
 
+- [Home](Home)
 - [Product Surfaces](Product-Surfaces)
 - [Configuration Model](Configuration-Model)
 - [Operational Semantics](Operational-Semantics)
 - [Supported Agents](Supported-Agents)
+- [Tmux Guide](Tmux-Guide)
