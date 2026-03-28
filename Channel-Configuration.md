@@ -4,6 +4,7 @@ VibeAround supports chat-based channel access through plugins. At the moment, th
 
 - Telegram
 - Feishu (Lark)
+- WeChat (via OpenClaw bridge)
 
 ## Runtime model
 
@@ -29,11 +30,13 @@ Examples:
 
 - `~/.vibearound/plugins/telegram/dist/main.js`
 - `~/.vibearound/plugins/feishu/dist/main.js`
+- `~/.vibearound/plugins/weixin-openclaw-bridge/dist/main.js`
 
 Official plugin repositories:
 
 - [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
 - [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
+- [vibearound-plugin-weixin-openclaw-bridge](https://github.com/jazzenchen/vibearound-plugin-weixin-openclaw-bridge)
 
 ## Configuration prerequisites
 
@@ -97,6 +100,42 @@ Add the Telegram section to `~/.vibearound/settings.json`:
 
 - Feishu is connected through the installed channel plugin runtime
 - exact transport details are plugin-specific and may evolve independently of the host wiki
+
+## WeChat (OpenClaw bridge)
+
+### Setup
+
+The WeChat channel uses the OpenClaw bridge protocol. Authentication is done via QR code login at runtime — no static credentials needed in advance.
+
+1. Start VibeAround
+2. Use the QR login flow from the desktop app or web dashboard to authorize the bot
+
+### Configure
+
+Add the WeChat section to `~/.vibearound/settings.json`:
+
+```json
+{
+  "channels": {
+    "weixin-openclaw-bridge": {
+      "base_url": "https://ilinkai.weixin.qq.com",
+      "verbose": {
+        "show_thinking": true,
+        "show_tool_use": true
+      }
+    }
+  }
+}
+```
+
+The `bot_token` and `account_id` are populated automatically after QR login.
+
+### Notes
+
+- Uses long polling via `ilink/bot/getupdates`
+- Supports typing indicators (`startTyping` / `stopTyping`)
+- Block-based rendering: each variant block is sent as a separate message
+- QR login capability is declared in the plugin's `plugin.json` and surfaced during onboarding
 
 ## Optional verbose settings
 

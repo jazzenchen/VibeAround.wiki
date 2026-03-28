@@ -4,6 +4,7 @@ VibeAround 通过插件支持聊天类 channel 接入。目前文档中列出的
 
 - Telegram
 - 飞书（Lark）
+- 微信（OpenClaw 桥接）
 
 ## 运行时模型
 
@@ -29,11 +30,13 @@ Channel 插件是独立的运行时组件。
 
 - `~/.vibearound/plugins/telegram/dist/main.js`
 - `~/.vibearound/plugins/feishu/dist/main.js`
+- `~/.vibearound/plugins/weixin-openclaw-bridge/dist/main.js`
 
 官方插件仓库：
 
 - [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
 - [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
+- [vibearound-plugin-weixin-openclaw-bridge](https://github.com/jazzenchen/vibearound-plugin-weixin-openclaw-bridge)
 
 ## 配置前提
 
@@ -97,6 +100,42 @@ Channel 插件是独立的运行时组件。
 
 - 飞书通过已安装的 channel plugin runtime 接入
 - 具体传输细节属于插件实现，可以独立于 host wiki 演进
+
+## 微信（OpenClaw 桥接）
+
+### 配置
+
+微信 channel 使用 OpenClaw 桥接协议。认证通过运行时二维码扫码完成，无需预先配置静态凭据。
+
+1. 启动 VibeAround
+2. 在桌面应用或 web dashboard 中使用二维码登录流程授权 bot
+
+### 配置文件
+
+在 `~/.vibearound/settings.json` 中加入微信配置：
+
+```json
+{
+  "channels": {
+    "weixin-openclaw-bridge": {
+      "base_url": "https://ilinkai.weixin.qq.com",
+      "verbose": {
+        "show_thinking": true,
+        "show_tool_use": true
+      }
+    }
+  }
+}
+```
+
+`bot_token` 和 `account_id` 在二维码登录成功后自动填充。
+
+### 说明
+
+- 通过 `ilink/bot/getupdates` 长轮询接收消息
+- 支持输入指示器（`startTyping` / `stopTyping`）
+- 基于 block 的渲染：每个变体 block 作为独立消息发送
+- 二维码登录能力在插件的 `plugin.json` 中声明，在 onboarding 中展示
 
 ## 可选 verbose 配置
 
