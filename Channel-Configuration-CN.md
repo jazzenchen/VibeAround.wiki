@@ -118,7 +118,6 @@ Channel 插件是独立的运行时组件。
 {
   "channels": {
     "weixin-openclaw-bridge": {
-      "base_url": "https://ilinkai.weixin.qq.com",
       "verbose": {
         "show_thinking": true,
         "show_tool_use": true
