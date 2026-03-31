@@ -139,7 +139,7 @@ The tunnel section controls how the web dashboard is exposed to the internet.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `tunnel.provider` | string | `"localtunnel"` | Tunnel provider. Valid values: `localtunnel`, `ngrok`, `cloudflare`, `none` |
+| `tunnel.provider` | string | `"none"` | Tunnel provider. Valid values: `none`, `localtunnel`, `ngrok`, `cloudflare` |
 
 Setting `provider` to `"none"` disables the tunnel entirely. No tunnel process is spawned and the dashboard is only accessible on localhost.
 
