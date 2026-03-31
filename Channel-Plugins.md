@@ -1,33 +1,51 @@
 # Channel Plugins
 
-VibeAround models chat integrations as channel plugins.
+Channel plugins connect VibeAround to external messaging platforms. Each plugin is a standalone Node.js process that communicates with the Rust runtime over stdio using JSON-RPC.
 
-A channel is not just a notification endpoint. It is an operating surface that lets you reach the same agent system from an IM app.
+## Architecture
 
-## What a channel plugin defines
+```
+Rust Runtime
+  |
+  +-- spawns plugin process (node dist/main.js)
+  |
+  +-- stdio JSON-RPC <--> Plugin Process
+                          |
+                          +-- @vibearound/plugin-channel-sdk
+                          |    +-- connectToHost()
+                          |    +-- BlockRenderer
+                          |    +-- ACP session management
+                          |
+                          +-- Platform SDK (grammy, discord.js, etc.)
+```
 
-Each channel plugin declares its own:
+The runtime spawns each enabled plugin as a child process, passes its configuration (from `channels.<name>` in settings.json) via the `initialize` handshake, and then exchanges ACP session events over the stdio pipe.
 
-- plugin identity and runtime entry
-- configuration schema
-- capability flags
-- optional authentication methods
+Plugins are currently located at `~/.vibearound/plugins/<name>/dist/main.js`. Paths are hard-coded in the runtime -- there is no dynamic plugin discovery or installation yet.
 
-This lets the host discover plugins and present platform-appropriate onboarding flows.
+## Plugin Channel SDK
 
-## Why this model matters
+All plugins are built on **@vibearound/plugin-channel-sdk** ([npm](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk) | [GitHub](https://github.com/jazzenchen/vibearound-plugin-channel-sdk)).
 
-Different IM platforms behave differently. Some support streaming updates, interactive cards, message edits, reactions, or media. Others are intentionally simpler.
+The SDK provides:
 
-VibeAround keeps those differences visible instead of flattening them away.
+- **`connectToHost(info, handler)`** -- establishes the stdio JSON-RPC connection with the runtime and performs the initialize/initialized handshake
+- **`BlockRenderer`** -- abstract base class that manages streaming output: splits agent responses into text, thinking, and tool-use blocks and calls your `sendBlock()` / `editBlock()` methods
+- **`normalizeExtMethod(method)`** -- helper for handling extension notifications like `channel/system_text`
+- **`redirectConsoleToStderr()`** -- redirects `console.log` to stderr so stdout stays clean for the JSON-RPC pipe
+- Re-exported ACP SDK types: `Agent`, `Client`, `ContentBlock`, `SessionNotification`, etc.
+
+Current SDK version: **0.1.1**
+
+Install:
+
+```bash
+npm install @vibearound/plugin-channel-sdk
+```
 
 ## Block-based rendering
 
-All channel plugins use block-based rendering for agent output. Each contiguous run of the same variant (thinking, tool use, text) forms one block. When the variant changes, the current block is sealed (never edited again) and a new message starts. This applies across all plugins:
-
-- **Feishu**: each block becomes a separate interactive card
-- **Telegram**: each block uses `sendMessage` + `editMessageText` for streaming within the block
-- **WeChat**: each block is sent as a separate message
+All channel plugins use block-based rendering for agent output. Each contiguous run of the same variant (thinking, tool use, text) forms one block. When the variant changes, the current block is sealed (never edited again) and a new message starts.
 
 All `flushBlock` calls are serialized via a promise chain (`sendChain`) to prevent out-of-order delivery.
 
@@ -35,64 +53,181 @@ All `flushBlock` calls are serialized via a promise chain (`sendChain`) to preve
 
 Plugins support the `/help` slash command, which returns the agent's cached command list combined with system commands (`/new`, `/switch`, `/close`, `/help`). The agent's command list is cached in the ACPPod via `available_commands_update` and queryable by plugins through `ext_method("channel/list_agent_commands")`.
 
-## Typing and emoji indicators
+## Plugin status
 
-Plugins await their platform's typing/activity indicator before calling `prompt()`. This ensures the indicator is visible before the prompt can return:
+| Plugin | Package | Platform SDK | Auth method | Message editing | Status | GitHub |
+|---|---|---|---|---|---|---|
+| Telegram | `@vibearound/plugin-telegram` | grammy | Bot token | Yes (streaming edits) | Working | [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram) |
+| Feishu / Lark | `@vibearound/plugin-feishu` | @larksuiteoapi/node-sdk | App ID + App Secret | Yes (interactive cards) | Working | [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu) |
+| Discord | `@vibearound/plugin-discord` | discord.js | Bot token | Yes (streaming edits) | Working | [vibearound-plugin-discord](https://github.com/jazzenchen/vibearound-plugin-discord) |
+| WeChat | `@vibearound/plugin-weixin-openclaw-bridge` | OpenClaw bridge | QR code login | No (send-only) | Working | [vibearound-plugin-weixin-openclaw-bridge](https://github.com/jazzenchen/vibearound-plugin-weixin-openclaw-bridge) |
+| WhatsApp | `@vibearound/plugin-whatsapp` | baileys | Pairing code | No (send-only) | Blocked | [vibearound-plugin-whatsapp](https://github.com/jazzenchen/vibearound-plugin-whatsapp) |
 
-- **Feishu**: awaits `addReaction()` (emoji) before prompt
-- **WeChat**: awaits `startTyping()` before prompt
-
-## Current examples in the repository
+## Per-plugin details
 
 ### Telegram
 
-Telegram is configured with a bot token and works well as a lightweight remote chat surface. Uses block-based rendering with `sendMessage` + `editMessageText` per block, with a typing indicator interval during agent turns.
+- **Platform SDK**: [grammy](https://grammy.dev/) with `@grammyjs/auto-retry` and `@grammyjs/stream`
+- **Auth**: BotFather bot token
+- **Capabilities**: streaming message edits, thinking display, tool-use display
+- **Rendering**: block-based with `sendMessage` + `editMessageText` per block, with a typing indicator interval during agent turns
 
 ### Feishu / Lark
 
-Feishu uses app credentials and can expose richer messaging features such as interactive cards, reactions, message edits, and media. Each output block is rendered as a separate card. Awaits `addReaction()` before prompt dispatch.
+- **Platform SDK**: [@larksuiteoapi/node-sdk](https://github.com/larksuite/oapi-sdk-nodejs)
+- **Auth**: App ID and App Secret from the Feishu Open Platform
+- **Capabilities**: interactive card messages, streaming edits via card updates, thinking display, tool-use display
+- **Rendering**: each output block is rendered as a separate interactive card; awaits `addReaction()` emoji indicator before prompt dispatch
 
-### WeChat bridge channel
+### Discord
 
-The WeChat bridge plugin is modeled like any other channel plugin. Each output block is sent as a separate text message. Awaits `startTyping()` before prompt dispatch.
+- **Platform SDK**: [discord.js](https://discord.js.org/) v14
+- **Auth**: Bot token from the Discord Developer Portal
+- **Capabilities**: streaming message edits, thinking display, tool-use display
+- **Interaction model**: the bot responds when @mentioned in a channel -- it does not respond to all messages
+- **Required intents**: `Guilds`, `GuildMessages`, `MessageContent`
+- Each Discord channel where the bot is mentioned becomes a VibeAround session
 
-Its current configuration schema includes values such as:
+### WeChat (OpenClaw Bridge)
 
-- `base_url`
-- `bot_token`
-- `account_id`
+- **Platform SDK**: OpenClaw bridge (custom protocol)
+- **Auth**: QR code scan from the WeChat mobile app
+- **Capabilities**: send-only (no message editing)
+- **Rendering**: each output block is sent as a separate text message; awaits `startTyping()` before prompt dispatch
 
-It can also declare QR-based login support through plugin auth capabilities. That allows onboarding to offer a QR login flow instead of requiring only static credentials.
+### WhatsApp
 
-## Onboarding behavior
+- **Platform SDK**: [Baileys](https://github.com/WhiskeySockets/Baileys) v7
+- **Auth**: Pairing code (phone number based)
+- **Capabilities**: send-only (no message editing)
+- **Status**: NOT FUNCTIONAL. Baileys v7 has an upstream bug that prevents device linking from completing. See [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422). The plugin code is complete and will work once the upstream issue is resolved.
 
-During onboarding, VibeAround can:
+## Building your own plugin
 
-- discover installed channel plugins
-- inspect each plugin's declared config schema
-- render different forms for different channel types
-- expose plugin-specific connection flows such as token setup, app credentials, or QR login
+To create a new channel plugin:
 
-## Runtime location
+### 1. Set up the project
 
-Built channel plugin bundles are loaded from:
+```bash
+mkdir my-plugin && cd my-plugin
+npm init -y
+npm install @vibearound/plugin-channel-sdk
+npm install typescript @types/node --save-dev
+```
 
-- `~/.vibearound/plugins/<channel>/dist/main.js`
+### 2. Implement the plugin
 
-Project-scoped plugins can also be discovered from the repository plugin directory during development.
+Create `src/main.ts`:
 
-## Configuration examples
+```ts
+import {
+  connectToHost,
+  BlockRenderer,
+  normalizeExtMethod,
+  redirectConsoleToStderr,
+  type Agent,
+  type SessionNotification,
+} from "@vibearound/plugin-channel-sdk";
 
-Common channel settings include:
+redirectConsoleToStderr();
 
-- `bot_token`
-- `app_id`
-- `app_secret`
-- `base_url`
-- `account_id`
-- `verbose.show_thinking`
-- `verbose.show_tool_use`
+// 1. Extend BlockRenderer for your platform
+class MyRenderer extends BlockRenderer<string> {
+  protected async sendBlock(
+    channelId: string,
+    kind: string,
+    content: string,
+  ): Promise<string> {
+    // Send a message on your platform, return a reference ID
+    const msg = await myPlatformSend(channelId, content);
+    return msg.id;
+  }
 
-## Summary
+  protected async editBlock(
+    channelId: string,
+    ref: string,
+    kind: string,
+    content: string,
+    sealed: boolean,
+  ): Promise<void> {
+    // Edit an existing message (for streaming updates)
+    await myPlatformEdit(ref, content);
+  }
+}
 
-Channel plugins are the abstraction that makes VibeAround practical across Telegram, Feishu, WeChat, and future chat platforms, while preserving the real constraints and strengths of each platform.
+// 2. Connect to the VibeAround runtime
+let agent!: Agent;
+const renderer = new MyRenderer();
+
+const { meta, conn } = await connectToHost(
+  { name: "vibearound-my-plugin", version: "0.1.0" },
+  (a) => {
+    agent = a;
+    return {
+      sessionUpdate: async (n: SessionNotification) =>
+        renderer.onSessionUpdate(n),
+      requestPermission: async (p) => ({
+        outcome: {
+          outcome: "selected",
+          optionId: p.options![0].optionId,
+        },
+      }),
+      extNotification: async (method: string, params: any) => {
+        switch (normalizeExtMethod(method)) {
+          case "channel/system_text":
+            await myPlatformSend(
+              params.channelId as string,
+              params.text as string,
+            );
+            break;
+        }
+      },
+    };
+  },
+);
+
+// 3. Read config passed from settings.json
+const botToken = meta.config.bot_token as string;
+
+// 4. Start your platform bot and forward messages to the agent
+// myBot.on("message", (msg) => {
+//   agent.prompt({ channelId: msg.chatId, text: msg.text });
+// });
+
+await conn.closed;
+```
+
+### 3. Build and deploy
+
+```bash
+npx tsc
+# Copy dist/ to ~/.vibearound/plugins/<your-plugin-name>/
+```
+
+Then add the channel to `settings.json`:
+
+```json
+{
+  "channels": {
+    "your-plugin-name": {
+      "bot_token": "your-token-here",
+      "verbose": {
+        "show_thinking": true,
+        "show_tool_use": true
+      }
+    }
+  }
+}
+```
+
+### Key concepts
+
+- **channelId**: A string that identifies the conversation context on your platform (e.g., a Telegram chat ID, a Discord channel ID). The runtime uses this to route messages to the correct ACP session.
+- **BlockRenderer**: Handles the complexity of streaming agent output. You only need to implement `sendBlock()` and `editBlock()`.
+- **Verbose config**: The `show_thinking` and `show_tool_use` flags control whether the renderer includes thinking blocks and tool-use blocks in the output sent to the user.
+
+## Related pages
+
+- [Channel Configuration](Channel-Configuration)
+- [Configuration Model](Configuration-Model)
+- [Architecture](Architecture)

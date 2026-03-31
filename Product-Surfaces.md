@@ -1,15 +1,91 @@
 # Product Surfaces
 
-VibeAround is intentionally multi-surface.
+VibeAround is intentionally multi-surface. The same Rust runtime is accessible from a desktop app, a web dashboard, and IM channel plugins. Each surface is designed for a different usage context.
 
-## Desktop app
+## Desktop app (Tauri)
 
-Used for onboarding, runtime visibility, tray actions, and local control.
+The desktop app is the primary control surface for setup and runtime management. It has three main tabs:
+
+### Onboarding tab
+
+Shown on first launch. Walks through:
+
+- Selecting which agents to enable and choosing a default
+- Configuring channel plugins (Telegram, Feishu, Discord, WeChat) with their respective auth flows
+- Choosing a tunnel provider or selecting "None" to disable tunneling
+- Reviewing workspace configuration
+
+### Services tab
+
+After onboarding, this is the default view. It shows the running state of all services: agents, channel plugins, and the tunnel. Each service displays its status and can be monitored from here.
+
+### Workspaces tab
+
+Manage workspace directories used by agents:
+
+- View all configured workspaces (built-in and user-added)
+- Add new workspace paths
+- Remove workspaces
+- Set the default workspace
+
+The `workspaces` array and `default_workspace` field in `settings.json` are updated through this tab.
+
+### System tray
+
+The desktop app places an icon in the system tray for quick actions without opening the full window.
 
 ## Web dashboard
 
-The main daily workspace for terminals, tmux sessions, and chat.
+The main daily workspace, served at `http://127.0.0.1:12358`.
+
+Features:
+
+- **Terminals** -- full terminal sessions in the browser
+- **Tmux sessions** -- tmux-style session management (see [Tmux Guide](Tmux-Guide))
+- **Agent chat** -- interactive chat with the active agent, with streaming output, tool use display, and thinking blocks
+- **Agent switching** -- change the active agent per session
+
+The web dashboard is the surface exposed by tunnel providers when remote access is configured.
 
 ## IM channels
 
-Remote operating surfaces provided through channel plugins. Different platforms can expose different auth flows and messaging capabilities.
+IM channels provide remote access to agents from messaging platforms. Each channel is implemented as a standalone Node.js plugin built with [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk).
+
+### Plugin model
+
+Each plugin:
+
+- Lives in its own GitHub repo under `jazzenchen/`
+- Communicates with the Rust host via ACP over stdio
+- Uses `BlockRenderer` from the SDK to convert agent output into platform-appropriate messages
+- Serializes message delivery through `sendChain` for correct ordering
+- Declares its capabilities (message editing, interactive cards, reactions, media) in `plugin.json`
+
+### Available channels
+
+| Channel | Auth | Message editing | Status |
+|---|---|---|---|
+| Telegram | Bot token | Yes (streaming edits) | Working |
+| Feishu / Lark | App credentials | Yes (interactive cards) | Working |
+| Discord | Bot token | Yes (streaming edits) | Working |
+| WeChat | QR code login | No (send-only) | Working |
+| WhatsApp | Pairing code | No (send-only) | Blocked by Baileys upstream issue |
+
+### Capabilities
+
+Different platforms expose different capabilities:
+
+- **Streaming edits** -- Telegram and Discord update messages in place as the agent streams output
+- **Interactive cards** -- Feishu uses card-based message formats for richer display
+- **Send-only** -- WeChat and WhatsApp send complete messages without in-place editing
+
+## Mobile
+
+The web dashboard is responsive and works on mobile browsers. When accessed via a tunnel URL, it provides a mobile-friendly interface for agent chat and terminal sessions. There is no separate native mobile app.
+
+## Related pages
+
+- [Architecture](Architecture)
+- [Channel Plugins](Channel-Plugins)
+- [Tunnel Configuration](Tunnel-Configuration)
+- [Tmux Guide](Tmux-Guide)

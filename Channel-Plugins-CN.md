@@ -1,98 +1,233 @@
-# Channel Plugins
+# Channel 插件
 
-VibeAround 把聊天工具接入抽象成 channel plugin。
+Channel 插件将 VibeAround 连接到外部即时通讯平台。每个插件是一个独立的 Node.js 进程，通过 stdio 上的 JSON-RPC 与 Rust 运行时通信。
 
-channel 不只是一个通知出口，它更像是一个远程操作入口，让你可以从 IM 工具访问同一套 agent 系统。
+## 架构
 
-## 一个 channel plugin 会定义什么
+```
+Rust Runtime
+  |
+  +-- spawns plugin process (node dist/main.js)
+  |
+  +-- stdio JSON-RPC <--> Plugin Process
+                          |
+                          +-- @vibearound/plugin-channel-sdk
+                          |    +-- connectToHost()
+                          |    +-- BlockRenderer
+                          |    +-- ACP session management
+                          |
+                          +-- Platform SDK (grammy, discord.js, etc.)
+```
 
-每个 channel plugin 都会声明自己的：
+运行时将每个已启用的插件作为子进程启动，通过 `initialize` 握手传递其配置（来自 settings.json 中的 `channels.<name>`），然后通过 stdio 管道交换 ACP 会话事件。
 
-- 插件身份与运行入口
-- 配置模型
-- capability flags
-- 可选的鉴权方式
+插件目前位于 `~/.vibearound/plugins/<name>/dist/main.js`。路径在运行时中是硬编码的——目前尚无动态插件发现或安装机制。
 
-这样宿主就可以发现插件，并为不同平台展示合适的 onboarding 配置流程。
+## Plugin Channel SDK
 
-## 为什么这个模型重要
+所有插件均基于 **@vibearound/plugin-channel-sdk**（[npm](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk) | [GitHub](https://github.com/jazzenchen/vibearound-plugin-channel-sdk)）构建。
 
-不同 IM 平台的能力差异很大。有的平台支持流式更新、交互卡片、消息编辑、表情反馈、媒体消息；有的平台则更适合做轻量接入。
+SDK 提供：
 
-VibeAround 不会把这些差异强行抹平，而是把它们保留下来。
+- **`connectToHost(info, handler)`** -- 与运行时建立 stdio JSON-RPC 连接，并执行 initialize/initialized 握手
+- **`BlockRenderer`** -- 管理流式输出的抽象基类：将 Agent 响应拆分为文本、思考和工具使用区块，并调用你的 `sendBlock()` / `editBlock()` 方法
+- **`normalizeExtMethod(method)`** -- 处理扩展通知（如 `channel/system_text`）的辅助函数
+- **`redirectConsoleToStderr()`** -- 将 `console.log` 重定向到 stderr，以保持 stdout 对 JSON-RPC 管道的干净
+- 重新导出的 ACP SDK 类型：`Agent`、`Client`、`ContentBlock`、`SessionNotification` 等
 
-## 基于 Block 的渲染
+当前 SDK 版本：**0.1.1**
 
-所有 channel plugin 都使用基于 block 的渲染来处理 agent 输出。同一变体（thinking、tool use、text）的连续 token 合并为一个 block。变体切换时，当前 block 被封存（不再编辑），开始新消息。各插件实现方式：
+安装：
 
-- **飞书**：每个 block 渲染为一张独立的交互卡片
-- **Telegram**：每个 block 通过 `sendMessage` + `editMessageText` 实现块内流式更新
-- **微信**：每个 block 作为独立消息发送
+```bash
+npm install @vibearound/plugin-channel-sdk
+```
 
-所有 `flushBlock` 调用通过 promise chain（`sendChain`）串行化，防止消息乱序投递。
+## 基于区块的渲染
+
+所有 Channel 插件均使用基于区块的渲染方式处理 Agent 输出。每段连续的相同类型内容（思考、工具使用、文本）形成一个区块。当内容类型发生变化时，当前区块被封存（不再编辑），并开始新的消息。
+
+所有 `flushBlock` 调用通过 promise 链（`sendChain`）序列化，以防止乱序投递。
 
 ## 斜杠命令
 
-插件支持 `/help` 斜杠命令，返回 agent 缓存的命令列表加上系统命令（`/new`、`/switch`、`/close`、`/help`）。agent 的命令列表通过 `available_commands_update` 缓存在 ACPPod 中，插件可通过 `ext_method("channel/list_agent_commands")` 查询。
+插件支持 `/help` 斜杠命令，该命令返回 Agent 缓存的命令列表与系统命令（`/new`、`/switch`、`/close`、`/help`）的组合。Agent 的命令列表通过 `available_commands_update` 缓存在 ACPPod 中，插件可通过 `ext_method("channel/list_agent_commands")` 查询。
 
-## 输入指示器
+## 插件状态
 
-插件在调用 `prompt()` 之前会等待平台输入指示器就绪，确保指示器在 prompt 返回前可见：
+| 插件 | 包名 | 平台 SDK | 认证方式 | 消息编辑 | 状态 | GitHub |
+|---|---|---|---|---|---|---|
+| Telegram | `@vibearound/plugin-telegram` | grammy | Bot token | 支持（流式编辑） | 可用 | [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram) |
+| 飞书 / Lark | `@vibearound/plugin-feishu` | @larksuiteoapi/node-sdk | App ID + App Secret | 支持（交互式卡片） | 可用 | [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu) |
+| Discord | `@vibearound/plugin-discord` | discord.js | Bot token | 支持（流式编辑） | 可用 | [vibearound-plugin-discord](https://github.com/jazzenchen/vibearound-plugin-discord) |
+| 微信 | `@vibearound/plugin-weixin-openclaw-bridge` | OpenClaw bridge | 二维码登录 | 不支持（仅发送） | 可用 | [vibearound-plugin-weixin-openclaw-bridge](https://github.com/jazzenchen/vibearound-plugin-weixin-openclaw-bridge) |
+| WhatsApp | `@vibearound/plugin-whatsapp` | baileys | 配对码 | 不支持（仅发送） | 阻塞中 | [vibearound-plugin-whatsapp](https://github.com/jazzenchen/vibearound-plugin-whatsapp) |
 
-- **飞书**：在 prompt 前 await `addReaction()`（表情）
-- **微信**：在 prompt 前 await `startTyping()`
-
-## 当前仓库中的几个例子
+## 各插件详情
 
 ### Telegram
 
-Telegram 通过 bot token 配置，适合作为轻量远程聊天入口。使用基于 block 的渲染，每个 block 通过 `sendMessage` + `editMessageText` 流式输出，agent 回合期间显示输入指示器。
+- **平台 SDK**：[grammy](https://grammy.dev/)，配合 `@grammyjs/auto-retry` 和 `@grammyjs/stream`
+- **认证**：BotFather bot token
+- **能力**：流式消息编辑、思考过程展示、工具使用展示
+- **渲染**：基于区块，每个区块使用 `sendMessage` + `editMessageText`，Agent 回复期间有打字指示器
 
 ### 飞书 / Lark
 
-飞书通过 app credentials 配置，可以暴露更丰富的消息能力，例如交互卡片、reactions、message edits 和 media。每个输出 block 渲染为独立卡片。在 prompt 分发前 await `addReaction()`。
+- **平台 SDK**：[@larksuiteoapi/node-sdk](https://github.com/larksuite/oapi-sdk-nodejs)
+- **认证**：飞书开放平台的 App ID 和 App Secret
+- **能力**：交互式卡片消息、通过卡片更新实现流式编辑、思考过程展示、工具使用展示
+- **渲染**：每个输出区块渲染为一个独立的交互式卡片；在 prompt 分发前等待 `addReaction()` 表情指示
 
-### 微信桥接 channel
+### Discord
 
-微信桥接插件在模型上和其他 channel plugin 没有本质区别。每个输出 block 作为独立文本消息发送。在 prompt 分发前 await `startTyping()`。
+- **平台 SDK**：[discord.js](https://discord.js.org/) v14
+- **认证**：Discord Developer Portal 的 Bot token
+- **能力**：流式消息编辑、思考过程展示、工具使用展示
+- **交互模式**：Bot 在频道中被 @提及时才会回复——不会回复所有消息
+- **所需 Intent**：`Guilds`、`GuildMessages`、`MessageContent`
+- 每个提及 Bot 的 Discord 频道会成为一个 VibeAround 会话
 
-它当前的配置模型包含例如：
+### 微信（OpenClaw Bridge）
 
-- `base_url`
-- `bot_token`
-- `account_id`
+- **平台 SDK**：OpenClaw bridge（自定义协议）
+- **认证**：通过微信手机端扫描二维码
+- **能力**：仅发送（不支持消息编辑）
+- **渲染**：每个输出区块作为单独的文本消息发送；在 prompt 分发前等待 `startTyping()`
 
-它也可以通过插件鉴权能力声明二维码登录支持。这样 onboarding 就可以提供二维码登录流程，而不只是静态凭据输入。
+### WhatsApp
 
-## Onboarding 会怎么处理
+- **平台 SDK**：[Baileys](https://github.com/WhiskeySockets/Baileys) v7
+- **认证**：配对码（基于手机号）
+- **能力**：仅发送（不支持消息编辑）
+- **状态**：不可用。Baileys v7 存在上游 bug，导致设备关联无法完成。详见 [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)。插件代码已完成，上游问题修复后即可正常工作。
 
-在 onboarding 过程中，VibeAround 可以：
+## 构建自己的插件
 
-- 发现已安装的 channel plugins
-- 读取各插件声明的配置模型
-- 为不同 channel 类型渲染不同表单
-- 暴露各插件自己的连接方式，例如 token、app credentials 或二维码登录
+要创建新的 Channel 插件：
 
-## 运行时位置
+### 1. 初始化项目
 
-构建后的 channel plugin bundle 默认从这里加载：
+```bash
+mkdir my-plugin && cd my-plugin
+npm init -y
+npm install @vibearound/plugin-channel-sdk
+npm install typescript @types/node --save-dev
+```
 
-- `~/.vibearound/plugins/<channel>/dist/main.js`
+### 2. 实现插件
 
-开发阶段也可以从仓库内的插件目录发现 project-scoped plugins。
+创建 `src/main.ts`：
 
-## 常见配置项
+```ts
+import {
+  connectToHost,
+  BlockRenderer,
+  normalizeExtMethod,
+  redirectConsoleToStderr,
+  type Agent,
+  type SessionNotification,
+} from "@vibearound/plugin-channel-sdk";
 
-常见的 channel 配置字段包括：
+redirectConsoleToStderr();
 
-- `bot_token`
-- `app_id`
-- `app_secret`
-- `base_url`
-- `account_id`
-- `verbose.show_thinking`
-- `verbose.show_tool_use`
+// 1. 为你的平台扩展 BlockRenderer
+class MyRenderer extends BlockRenderer<string> {
+  protected async sendBlock(
+    channelId: string,
+    kind: string,
+    content: string,
+  ): Promise<string> {
+    // 在你的平台上发送消息，返回引用 ID
+    const msg = await myPlatformSend(channelId, content);
+    return msg.id;
+  }
 
-## 小结
+  protected async editBlock(
+    channelId: string,
+    ref: string,
+    kind: string,
+    content: string,
+    sealed: boolean,
+  ): Promise<void> {
+    // 编辑已有消息（用于流式更新）
+    await myPlatformEdit(ref, content);
+  }
+}
 
-channel plugin 这层抽象，让 VibeAround 可以同时支持 Telegram、飞书、微信以及后续更多聊天平台，同时又保留各平台真实的约束和能力边界。
+// 2. 连接到 VibeAround 运行时
+let agent!: Agent;
+const renderer = new MyRenderer();
+
+const { meta, conn } = await connectToHost(
+  { name: "vibearound-my-plugin", version: "0.1.0" },
+  (a) => {
+    agent = a;
+    return {
+      sessionUpdate: async (n: SessionNotification) =>
+        renderer.onSessionUpdate(n),
+      requestPermission: async (p) => ({
+        outcome: {
+          outcome: "selected",
+          optionId: p.options![0].optionId,
+        },
+      }),
+      extNotification: async (method: string, params: any) => {
+        switch (normalizeExtMethod(method)) {
+          case "channel/system_text":
+            await myPlatformSend(
+              params.channelId as string,
+              params.text as string,
+            );
+            break;
+        }
+      },
+    };
+  },
+);
+
+// 3. 读取从 settings.json 传入的配置
+const botToken = meta.config.bot_token as string;
+
+// 4. 启动你的平台 Bot 并将消息转发给 Agent
+// myBot.on("message", (msg) => {
+//   agent.prompt({ channelId: msg.chatId, text: msg.text });
+// });
+
+await conn.closed;
+```
+
+### 3. 构建和部署
+
+```bash
+npx tsc
+# 将 dist/ 复制到 ~/.vibearound/plugins/<your-plugin-name>/
+```
+
+然后在 `settings.json` 中添加 Channel 配置：
+
+```json
+{
+  "channels": {
+    "your-plugin-name": {
+      "bot_token": "your-token-here",
+      "verbose": {
+        "show_thinking": true,
+        "show_tool_use": true
+      }
+    }
+  }
+}
+```
+
+### 关键概念
+
+- **channelId**：标识你平台上会话上下文的字符串（例如 Telegram 的 chat ID、Discord 的 channel ID）。运行时使用它将消息路由到正确的 ACP 会话。
+- **BlockRenderer**：处理流式 Agent 输出的复杂性。你只需要实现 `sendBlock()` 和 `editBlock()`。
+- **Verbose 配置**：`show_thinking` 和 `show_tool_use` 标志控制渲染器是否在发送给用户的输出中包含思考区块和工具使用区块。
+
+## 相关页面
+
+- [Channel 配置](Channel-Configuration)
+- [配置模型](Configuration-Model)
+- [架构](Architecture)
