@@ -1,18 +1,21 @@
 # VibeAround Wiki
 
-VibeAround brings real coding agents -- Claude Code, Gemini CLI, Codex, and OpenCode -- into the tools you already use: desktop, browser, terminals, and chat apps like Telegram, Feishu, Discord, and WeChat.
+VibeAround is a unified runtime for AI coding agents. Start a session with Claude Code on your laptop, hand it off to Feishu from your phone, switch to Codex mid-conversation, and come back to the terminal -- all on the same session.
 
-It is not a wrapper. It is a unified Rust runtime where every surface gets native-feeling access to the same agent system, with real support for streaming, tool use, and thinking display. All agents communicate via [ACP (Agent Client Protocol)](https://agentclientprotocol.com/) over stdio.
+It connects real agents (Claude Code, Gemini CLI, Codex, OpenCode) to every surface you use: desktop, browser, Telegram, Feishu, Discord, and WeChat. All agents communicate via [ACP (Agent Client Protocol)](https://agentclientprotocol.com/) over stdio.
 
 ## Feature highlights
 
+- **Session handover** -- hand off a coding session from Claude Code CLI to any IM channel and continue on your phone *(Claude Code only for now; more agents coming)*
+- **Agent switching** -- `/switch claude`, `/switch codex`, `/switch gemini` mid-conversation from any channel
 - **Web dashboard** at `localhost:12358` with terminals, tmux sessions, and agent chat
 - **Desktop app** (Tauri 2) with onboarding wizard, service monitoring, and workspace management
 - **IM channel plugins** for Telegram, Feishu, Discord, WeChat, and WhatsApp -- each built with the [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk)
-- **Agent switching** per session between Claude Code, Gemini CLI, Codex, and OpenCode
 - **Multi-workspace system** to manage project folders, set defaults, and add custom paths
 - **Tunnel access** via Cloudflare Tunnel, Ngrok, Localtunnel, or no tunnel at all
-- **Duplicate instance detection** prevents running multiple copies simultaneously
+- **Auto-install** -- npm-based ACP agents are installed automatically on first use
+- **Environment probe** -- probes your login shell for API keys and PATH (NVM, volta, homebrew, etc.)
+- **Integration management** -- MCP config and skills synced on every startup with version tracking
 
 ## Wiki pages
 
@@ -34,12 +37,10 @@ It is not a wrapper. It is a unified Rust runtime where every surface gets nativ
 ## Known issues
 
 - **WhatsApp plugin** -- Baileys v7 device linking is broken upstream ([WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)); the plugin code is ready but pairing does not work
-- **Tunnel authentication** -- no authentication layer for tunnel-exposed dashboards; anyone with the URL can access the dashboard
-- **Plugin discovery** -- channel plugin paths are hard-coded; there is no dynamic download or install mechanism yet
+- **Tunnel authentication** -- no authentication layer for tunnel-exposed dashboards
 - **No release binaries** -- must build from source
-- **Workspace switching command** -- workspace settings are saved via the desktop UI, but the `/workspaces` chat command is not yet implemented
 - **Session persistence** -- agent sessions are in-memory and lost on restart
-- **Limited slash commands** -- only `/help` is supported; more planned
+- **Daemon restart** -- in-flight prompts may be dropped when the daemon restarts (e.g. after re-running onboarding)
 
 ## Chinese pages
 

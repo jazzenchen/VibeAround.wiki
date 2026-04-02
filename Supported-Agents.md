@@ -1,37 +1,64 @@
 # Supported Agents
 
-VibeAround supports four coding agents. All have working provider implementations.
+VibeAround supports four coding agents. All communicate via [ACP (Agent Client Protocol)](https://agentclientprotocol.com/) over stdio.
 
 ## Agent table
 
-| Agent | CLI command | Status |
-|---|---|---|
-| Claude Code | `npx @agentclientprotocol/claude-agent-acp` | Working |
-| Gemini CLI | `gemini --experimental-acp` | Working |
-| OpenCode | `opencode acp` | Working |
-| Codex | `npx codex-acp` | Working |
+| Agent | ACP transport | Session Handover | Status |
+|---|---|---|---|
+| Claude Code | `node` (pre-installed npm package) | Supported | Working |
+| Gemini CLI | `gemini --experimental-acp` | Coming soon | Working |
+| OpenCode | `opencode acp` | Coming soon | Working |
+| Codex | `node` (pre-installed npm package) | Coming soon | Working |
 
 ## How agents are spawned
 
-All agents communicate via the [ACP (Agent Client Protocol)](https://agentclientprotocol.com/) over stdio.
+npm-based agents (Claude Code, Codex) are installed automatically into `~/.vibearound/plugins/` on first use. At runtime, the entry point is resolved from `node_modules/.bin/` and executed via `node`. Native agents (Gemini, OpenCode) are invoked directly.
+
+All child processes receive an enriched environment probed from your login shell, ensuring API keys, NVM paths, and other shell-profile variables are available even when the app is launched from Finder or Start Menu.
 
 Each agent is started through `StdioAcpProvider`, which:
 
-1. Resolves the CLI command for the agent kind (see table above).
-2. Resolves the workspace directory using `resolve_workspace()`.
-3. Spawns the agent as a subprocess with stdin/stdout connected for JSON-RPC 2.0 communication.
-4. Creates an `ACPPod` to hold the agent's per-session state, including cached `available_commands_update` lists.
-
-The `prompt()` call is blocking per the ACP spec. The returned `PromptResponse` includes a real `StopReason` (e.g. `end_turn`, `max_tokens`, `cancelled`).
-
-Multiple concurrent sessions are supported: each incoming prompt is dispatched via `spawn_local`, so one blocking agent call does not block others.
+1. Resolves the agent configuration from `agents.json`.
+2. For npm-based agents: checks `~/.vibearound/plugins/node_modules/.bin/` for the installed binary; auto-installs via `npm install` if missing.
+3. Resolves the workspace directory.
+4. Spawns the agent as a subprocess with stdin/stdout connected for JSON-RPC 2.0 communication.
+5. Creates an `ACPPod` to hold the agent's per-route state.
 
 ## Agent switching
 
-The active agent can be switched per session. During onboarding, you choose which agents to enable and which is the default. At runtime:
+The active agent can be switched per session from any surface:
 
-- The web dashboard allows switching the active agent for a chat session.
-- IM channels use the default agent configured in `settings.json`.
+- **IM channels**: `/switch claude`, `/switch codex`, `/switch gemini`, `/switch opencode`
+- **Web dashboard**: agent selector in chat view
+- **Default agent**: configured in `settings.json`
+
+Switching kills the current agent bridge and spawns the new agent on the next prompt.
+
+## Session handover
+
+Session handover lets you move a coding session from Claude Code CLI to any IM channel:
+
+1. In Claude Code, say `/vibearound handover`
+2. Claude Code reads your session ID and calls the VibeAround MCP tool
+3. You get a `/pickup claude <session-id>` command to send in any IM chat
+4. The IM channel resumes the session with full context
+
+> Session handover currently works with **Claude Code** only. The handover skill is installed as `~/.claude/skills/vibearound/SKILL.md` and the MCP server config is managed automatically.
+
+## Agent integrations
+
+When an agent is enabled in onboarding, VibeAround installs integrations into the agent's global settings:
+
+| Agent | MCP config | Skill file |
+|---|---|---|
+| Claude Code | `~/.claude/settings.json` | `~/.claude/skills/vibearound/SKILL.md` |
+| Gemini CLI | `~/.gemini/settings.json` | -- |
+
+Integrations carry a `metadata: vibearound` field for version tracking. They are:
+- **Installed** on every app startup for enabled agents
+- **Removed** when an agent is disabled in onboarding
+- **Updated** automatically when the app version changes
 
 ## Default agent configuration
 
@@ -45,11 +72,7 @@ In `~/.vibearound/settings.json`:
 ```
 
 - `default_agent` -- the agent used when no specific agent is requested.
-- `enabled_agents` -- the list of agents available for selection. Only agents in this list will be spawnable.
-
-## Agent commands
-
-Each agent exposes a set of commands (slash commands) that are cached by its ACPPod when the agent sends an `available_commands_update`. Channel plugins can query these via the extension method `ext_method("channel/list_agent_commands")`.
+- `enabled_agents` -- the list of agents available for selection.
 
 ## Related pages
 
