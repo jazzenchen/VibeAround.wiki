@@ -13,7 +13,7 @@ The desktop app's onboarding wizard and settings UI write to this file. You can 
 ```json
 {
   "default_agent": "claude",
-  "enabled_agents": ["claude", "gemini", "opencode", "codex"],
+  "enabled_agents": ["claude", "gemini", "opencode", "codex", "cursor", "kiro", "qwen"],
   "workspaces": ["/path/to/project-a", "/path/to/project-b"],
   "default_workspace": "/path/to/project-a",
   "channels": {
@@ -32,6 +32,27 @@ The desktop app's onboarding wizard and settings UI write to this file. You can 
     "discord": {
       "bot_token": "...",
       "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "slack": {
+      "bot_token": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "dingtalk": {
+      "app_key": "...",
+      "app_secret": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "wecom": {
+      "corp_id": "...",
+      "agent_id": "...",
+      "secret": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "qqbot": {
+      "app_id": "...",
+      "token": "...",
+      "app_secret": "...",
+      "verbose": { "show_thinking": false, "show_tool_use": false }
     },
     "weixin-openclaw-bridge": {
       "verbose": { "show_thinking": false, "show_tool_use": false }
@@ -65,7 +86,7 @@ The desktop app's onboarding wizard and settings UI write to this file. You can 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `default_agent` | string | `"claude"` | Agent used when starting new sessions |
-| `enabled_agents` | string[] | `["claude"]` | List of agent kinds available for selection. Valid values: `claude`, `gemini`, `opencode`, `codex` |
+| `enabled_agents` | string[] | `["claude"]` | List of agent kinds available for selection. Valid values: `claude`, `gemini`, `opencode`, `codex`, `cursor`, `kiro`, `qwen` |
 
 ### Workspaces
 
@@ -115,6 +136,10 @@ See [Channel Configuration](Channel-Configuration) for per-channel setup details
 | `telegram` | `bot_token` | BotFather token |
 | `feishu` | `app_id`, `app_secret` | Feishu Open Platform credentials |
 | `discord` | `bot_token` | Discord Developer Portal token |
+| `slack` | `bot_token` | Slack bot token; uses `/va` command prefix |
+| `dingtalk` | `app_key`, `app_secret` | DingTalk app credentials; supports image input |
+| `wecom` | `corp_id`, `agent_id`, `secret` | WeCom (企业微信) app credentials |
+| `qqbot` | `app_id`, `token`, `app_secret` | QQ Bot credentials |
 | `weixin-openclaw-bridge` | (none) | Auth via QR code at runtime |
 | `whatsapp` | (none) | Auth via pairing code at runtime; currently non-functional |
 
@@ -171,7 +196,7 @@ See [Tunnel Configuration](Tunnel-Configuration) for detailed setup guides for e
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `preview_base_url` | string | `""` | Override base URL for preview/static file serving |
+| `preview_base_url` | string | `""` | Override base URL for preview/static file serving. When a tunnel is active, the runtime sets this automatically to the tunnel URL so preview links are reachable remotely. |
 
 ## File location
 
@@ -180,16 +205,22 @@ The settings file and all runtime data live under the VibeAround data directory:
 ```
 ~/.vibearound/
   settings.json          # main config
+  auth.json              # bearer token (auto-generated, 0600 permissions)
   workspaces/            # built-in workspace directory
     claude-default/      # per-agent default workspace
     gemini-default/
     ...
-  plugins/               # channel plugin binaries
+  plugins/               # channel plugin binaries + npm-based agents
     telegram/
     feishu/
     discord/
+    slack/
+    dingtalk/
+    wecom/
+    qqbot/
     weixin-openclaw-bridge/
     whatsapp/
+    node_modules/        # auto-installed npm agents (claude, gemini, codex)
 ```
 
 ## Related pages

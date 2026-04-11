@@ -35,7 +35,7 @@ The SDK provides:
 - **`redirectConsoleToStderr()`** -- redirects `console.log` to stderr so stdout stays clean for the JSON-RPC pipe
 - Re-exported ACP SDK types: `Agent`, `Client`, `ContentBlock`, `SessionNotification`, etc.
 
-Current SDK version: **0.1.1**
+Current SDK version: **0.3.0**
 
 Install:
 
@@ -60,6 +60,10 @@ Plugins support the `/help` slash command, which returns the agent's cached comm
 | Telegram | `@vibearound/plugin-telegram` | grammy | Bot token | Yes (streaming edits) | Working | [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram) |
 | Feishu / Lark | `@vibearound/plugin-feishu` | @larksuiteoapi/node-sdk | App ID + App Secret | Yes (interactive cards) | Working | [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu) |
 | Discord | `@vibearound/plugin-discord` | discord.js | Bot token | Yes (streaming edits) | Working | [vibearound-plugin-discord](https://github.com/jazzenchen/vibearound-plugin-discord) |
+| Slack | `@vibearound/plugin-slack` | @slack/bolt | Bot token | Yes (streaming via Block Kit) | Working | [vibearound-plugin-slack](https://github.com/jazzenchen/vibearound-plugin-slack) |
+| DingTalk | `@vibearound/plugin-dingtalk` | dingtalk-stream | App credentials | Yes (streaming markdown) | Working | [vibearound-plugin-dingtalk](https://github.com/jazzenchen/vibearound-plugin-dingtalk) |
+| WeCom | `@vibearound/plugin-wecom` | wecom SDK | App credentials | Yes (streaming markdown) | Working | [vibearound-plugin-wecom](https://github.com/jazzenchen/vibearound-plugin-wecom) |
+| QQ Bot | `@vibearound/plugin-qqbot` | qq-bot-sdk | Bot credentials | No (basic text) | Working | [vibearound-plugin-qqbot](https://github.com/jazzenchen/vibearound-plugin-qqbot) |
 | WeChat | `@vibearound/plugin-weixin-openclaw-bridge` | OpenClaw bridge | QR code login | No (send-only) | Working | [vibearound-plugin-weixin-openclaw-bridge](https://github.com/jazzenchen/vibearound-plugin-weixin-openclaw-bridge) |
 | WhatsApp | `@vibearound/plugin-whatsapp` | baileys | Pairing code | No (send-only) | Blocked | [vibearound-plugin-whatsapp](https://github.com/jazzenchen/vibearound-plugin-whatsapp) |
 
@@ -94,6 +98,36 @@ Plugins support the `/help` slash command, which returns the agent's cached comm
 - **Auth**: QR code scan from the WeChat mobile app
 - **Capabilities**: send-only (no message editing)
 - **Rendering**: each output block is sent as a separate text message; awaits `startTyping()` before prompt dispatch
+
+### Slack
+
+- **Platform SDK**: [@slack/bolt](https://slack.dev/bolt-js/)
+- **Auth**: Bot User OAuth Token from the Slack API dashboard
+- **Capabilities**: streaming edits via Block Kit, thinking display, tool-use display
+- **Interaction model**: the bot responds to messages prefixed with `/va` in channels where it is installed
+- **Rendering**: block-based with Block Kit formatting for structured output
+
+### DingTalk
+
+- **Platform SDK**: dingtalk-stream
+- **Auth**: App Key and App Secret from the DingTalk Open Platform
+- **Capabilities**: streaming markdown edits, thinking display, tool-use display, image input
+- **Rendering**: each output block is rendered as a markdown message that updates in real time
+- **Image support**: users can send images and image+text (richText) prompts; base64 message IDs are sanitized for filesystem safety
+
+### WeCom (企业微信)
+
+- **Platform SDK**: WeCom API
+- **Auth**: Corp ID, Agent ID, and Secret from the WeCom admin console
+- **Capabilities**: streaming markdown edits, thinking display, tool-use display
+- **Rendering**: each output block is streamed as a markdown-formatted message
+
+### QQ Bot
+
+- **Platform SDK**: QQ Bot SDK
+- **Auth**: App ID, Token, and App Secret from the QQ Bot Open Platform
+- **Capabilities**: basic text (no streaming edits)
+- **Rendering**: each output block is sent as a separate plain text message
 
 ### WhatsApp
 

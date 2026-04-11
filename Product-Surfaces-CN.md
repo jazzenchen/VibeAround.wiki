@@ -11,7 +11,7 @@ VibeAround 有意设计为多界面。同一个 Rust 运行时可从桌面应用
 首次启动时显示。引导用户完成：
 
 - 选择要启用的 Agent 并选择默认 Agent
-- 配置 Channel 插件（Telegram、飞书、Discord、微信）及其各自的认证流程
+- 配置 Channel 插件（Telegram、飞书、Discord、Slack、微信、钉钉、企业微信、QQ Bot）及其各自的认证流程
 - 选择隧道提供商或选择 "None" 禁用隧道
 - 检查工作区配置
 
@@ -43,7 +43,13 @@ VibeAround 有意设计为多界面。同一个 Rust 运行时可从桌面应用
 - **终端** -- 浏览器中的完整终端会话
 - **Tmux 会话** -- tmux 风格的会话管理（详见 [Tmux 指南](Tmux-Guide)）
 - **Agent 聊天** -- 与活跃 Agent 的交互式聊天，支持流式输出、工具使用展示和思考区块
-- **Agent 切换** -- 按会话切换活跃 Agent
+- **Agent 切换** -- 在全部 7 个可用 Agent 之间按会话切换
+- **实时预览** -- Agent 可生成预览页面，通过仪表盘访问：
+  - *服务器预览*：Agent 调用 `preview` MCP 工具暴露本地开发服务器。仪表盘将其包装在 iframe 页面中，工具栏显示页面标题、端口号、倒计时和刷新按钮。反向代理将流量路由到 `localhost`。
+  - *Markdown 预览*：Agent 调用 `md_preview` MCP 工具渲染 GitHub 风格的 Markdown 页面，工具栏显示标题、工作区和文件名、倒计时。
+  - 预览 URL 在 5 分钟后过期。
+  - 配置隧道后，预览 URL 可远程访问，包括从移动设备访问。
+  - Agent 在构建 Web 应用或创建 Markdown 内容后会主动提供预览。
 
 Web 仪表盘是配置远程访问时隧道提供商暴露的界面。
 

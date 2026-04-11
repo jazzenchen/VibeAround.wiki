@@ -13,7 +13,7 @@
 ```json
 {
   "default_agent": "claude",
-  "enabled_agents": ["claude", "gemini", "opencode", "codex"],
+  "enabled_agents": ["claude", "gemini", "opencode", "codex", "cursor", "kiro", "qwen"],
   "workspaces": ["/path/to/project-a", "/path/to/project-b"],
   "default_workspace": "/path/to/project-a",
   "channels": {
@@ -32,6 +32,27 @@
     "discord": {
       "bot_token": "...",
       "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "slack": {
+      "bot_token": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "dingtalk": {
+      "app_key": "...",
+      "app_secret": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "wecom": {
+      "corp_id": "...",
+      "agent_id": "...",
+      "secret": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "qqbot": {
+      "app_id": "...",
+      "token": "...",
+      "app_secret": "...",
+      "verbose": { "show_thinking": false, "show_tool_use": false }
     },
     "weixin-openclaw-bridge": {
       "verbose": { "show_thinking": false, "show_tool_use": false }
@@ -65,7 +86,7 @@
 | 字段 | 类型 | 默认值 | 描述 |
 |---|---|---|---|
 | `default_agent` | string | `"claude"` | 创建新会话时使用的 Agent |
-| `enabled_agents` | string[] | `["claude"]` | 可供选择的 Agent 列表。有效值：`claude`、`gemini`、`opencode`、`codex` |
+| `enabled_agents` | string[] | `["claude"]` | 可供选择的 Agent 列表。有效值：`claude`、`gemini`、`opencode`、`codex`、`cursor`、`kiro`、`qwen` |
 
 ### 工作区
 
@@ -115,6 +136,10 @@
 | `telegram` | `bot_token` | BotFather token |
 | `feishu` | `app_id`、`app_secret` | 飞书开放平台凭证 |
 | `discord` | `bot_token` | Discord Developer Portal token |
+| `slack` | `bot_token` | Slack bot token；使用 `/va` 命令前缀 |
+| `dingtalk` | `app_key`、`app_secret` | 钉钉应用凭证；支持图片输入 |
+| `wecom` | `corp_id`、`agent_id`、`secret` | 企业微信应用凭证 |
+| `qqbot` | `app_id`、`token`、`app_secret` | QQ Bot 凭证 |
 | `weixin-openclaw-bridge` | （无） | 运行时通过二维码认证 |
 | `whatsapp` | （无） | 运行时通过配对码认证；目前不可用 |
 
@@ -171,7 +196,7 @@
 
 | 字段 | 类型 | 默认值 | 描述 |
 |---|---|---|---|
-| `preview_base_url` | string | `""` | 覆盖预览/静态文件服务的基础 URL |
+| `preview_base_url` | string | `""` | 覆盖预览/静态文件服务的基础 URL。隧道激活时，运行时自动将其设置为隧道 URL，使预览链接可远程访问。 |
 
 ## 文件位置
 
@@ -180,16 +205,22 @@
 ```
 ~/.vibearound/
   settings.json          # 主配置文件
+  auth.json              # Bearer token（自动生成，0600 权限）
   workspaces/            # 内置工作区目录
     claude-default/      # 各 Agent 的默认工作区
     gemini-default/
     ...
-  plugins/               # Channel 插件二进制文件
+  plugins/               # Channel 插件 + npm 类 Agent
     telegram/
     feishu/
     discord/
+    slack/
+    dingtalk/
+    wecom/
+    qqbot/
     weixin-openclaw-bridge/
     whatsapp/
+    node_modules/        # 自动安装的 npm Agent（claude、gemini、codex）
 ```
 
 ## 相关页面

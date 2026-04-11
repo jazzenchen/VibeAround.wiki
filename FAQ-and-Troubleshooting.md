@@ -48,32 +48,26 @@
 
 **Symptom**: Anyone with the tunnel URL can access your VibeAround dashboard.
 
-**Cause**: There is no authentication layer on the tunnel-exposed dashboard. This is a known limitation.
+**Mitigation**: VibeAround uses bearer-token authentication on all HTTP, WebSocket, and MCP endpoints. A 32-byte token is generated on every daemon start and stored in `~/.vibearound/auth.json` (0600 permissions). The token is automatically injected into agent MCP configs and the web dashboard's initial load URL. This prevents DNS rebinding attacks and unauthorized cross-origin requests.
 
-**Workaround**:
-- Use Cloudflare Tunnel with Cloudflare Access to add authentication at the Cloudflare level
+**Additional hardening**:
+- Use Cloudflare Tunnel with Cloudflare Access for an additional authentication layer
 - Avoid sharing your tunnel URL publicly
-- Set tunnel provider to `"none"` in settings.json if you only need local access:
-  ```json
-  {
-    "tunnel": {
-      "provider": "none"
-    }
-  }
-  ```
+- Set tunnel provider to `"none"` in settings.json if you only need local access
 
 ### Agent not found or not working
 
 **Symptom**: An agent is listed in `enabled_agents` but does not work when selected.
 
 **Fix**:
-1. Verify the agent CLI is installed and accessible in your PATH:
-   - Claude Code: `claude --version`
-   - Gemini CLI: `gemini --version`
+1. npm-based agents (Claude Code, Gemini CLI, Codex CLI) are auto-installed on first use -- check the terminal for installation errors
+2. CLI-based agents must be manually installed and accessible in your PATH:
+   - Cursor CLI: `cursor-agent --version`
+   - Kiro CLI: `kiro-cli --version`
+   - Qwen Code: `qwen --version`
    - OpenCode: `opencode --version`
-   - Codex: `codex --version`
-2. Check that the agent is included in `enabled_agents` in settings.json
-3. Try switching to the agent and check the terminal output for errors
+3. Check that the agent is included in `enabled_agents` in settings.json
+4. Try switching to the agent and check the terminal output for errors
 
 ### Sessions lost after restart
 
@@ -126,6 +120,17 @@ Remember:
 
 **Status**: The `/workspaces` chat command is not yet implemented. Workspaces can be managed through the desktop app's Workspaces tab (toggle via the "VibeAround | Workspaces" switch at the top of the UI) or by editing settings.json directly.
 
+### Live preview not loading
+
+**Symptom**: The agent calls `preview` or `md_preview` but the preview URL shows an error or blank page.
+
+**Fix**:
+1. **Dev server not running** -- the `preview` tool proxies to a running dev server on localhost. Ensure the dev server is started before calling preview.
+2. **Port denied** -- VibeAround blocks preview proxying to sensitive ports (22, 25, 3306, 5432, 6379, 27017, etc.). If the agent's dev server runs on one of these ports, change it to another port.
+3. **IPv4 vs IPv6** -- the proxy tries `127.0.0.1` first, then falls back to `[::1]`. Both should work automatically. If neither works, check that the dev server is actually bound to loopback.
+4. **Preview expired** -- preview URLs expire after 5 minutes. Request a new preview from the agent.
+5. **Markdown file not found** -- for `md_preview`, check that the file path is correct and the file exists on disk.
+
 ### Slash commands not working
 
 **Symptom**: You type a slash command but it is not recognized.
@@ -137,12 +142,10 @@ Remember:
 | Limitation | Details |
 |---|---|
 | WhatsApp broken | Baileys v7 device linking upstream bug |
-| No tunnel auth | Dashboard exposed without authentication |
-| Hard-coded plugin paths | No dynamic plugin discovery or install |
-| No release binaries | Must build from source |
 | No workspace switching command | Desktop UI only; `/workspaces` not implemented |
 | No session persistence | Sessions lost on restart |
 | Limited slash commands | Only `/help` supported |
+| Apple Silicon only | Release DMGs are aarch64 only; Intel Macs must build from source |
 
 ## Related pages
 

@@ -11,7 +11,7 @@ The desktop app is the primary control surface for setup and runtime management.
 Shown on first launch. Walks through:
 
 - Selecting which agents to enable and choosing a default
-- Configuring channel plugins (Telegram, Feishu, Discord, WeChat) with their respective auth flows
+- Configuring channel plugins (Telegram, Feishu, Discord, Slack, WeChat, DingTalk, WeCom, QQ Bot) with their respective auth flows
 - Choosing a tunnel provider or selecting "None" to disable tunneling
 - Reviewing workspace configuration
 
@@ -43,7 +43,13 @@ Features:
 - **Terminals** -- full terminal sessions in the browser
 - **Tmux sessions** -- tmux-style session management (see [Tmux Guide](Tmux-Guide))
 - **Agent chat** -- interactive chat with the active agent, with streaming output, tool use display, and thinking blocks
-- **Agent switching** -- change the active agent per session
+- **Agent switching** -- switch between all 7 available agents per session
+- **Live Preview** -- agents can generate preview pages accessible from the dashboard:
+  - *Server preview*: agents call the `preview` MCP tool to expose a local dev server. The dashboard wraps it in an iframe page with a toolbar showing the page title, port number, a countdown timer, and a refresh button. A reverse proxy routes traffic to `localhost`.
+  - *Markdown preview*: agents call the `md_preview` MCP tool to render a GitHub-style markdown page with a toolbar showing the title, workspace and filename, and a countdown timer.
+  - Preview URLs expire after 5 minutes.
+  - When a tunnel is configured, preview URLs are accessible remotely, including from mobile devices.
+  - Agents proactively offer a preview after building a web app or creating markdown content.
 
 The web dashboard is the surface exposed by tunnel providers when remote access is configured.
 
@@ -63,13 +69,16 @@ Each plugin:
 
 ### Available channels
 
-| Channel | Auth | Message editing | Status |
-|---|---|---|---|
-| Telegram | Bot token | Yes (streaming edits) | Working |
-| Feishu / Lark | App credentials | Yes (interactive cards) | Working |
-| Discord | Bot token | Yes (streaming edits) | Working |
-| WeChat | QR code login | No (send-only) | Working |
-| WhatsApp | Pairing code | No (send-only) | Blocked by Baileys upstream issue |
+| Channel | Auth | Message editing | Notes | Status |
+|---|---|---|---|---|
+| Telegram | Bot token | Yes (streaming edits) | | Working |
+| Feishu / Lark | App credentials | Yes (interactive cards) | | Working |
+| Discord | Bot token | Yes (streaming edits) | | Working |
+| Slack | Bot token | Yes (streaming via Block Kit) | Uses `/va` command prefix | Working |
+| WeChat | QR code login | No (send-only) | | Working |
+| DingTalk | App credentials | Yes (streaming markdown) | Supports image input | Working |
+| WeCom | App credentials | Yes (streaming markdown) | | Working |
+| QQ Bot | Bot credentials | No (basic text) | No streaming | Working |
 
 ### Capabilities
 
@@ -77,7 +86,10 @@ Different platforms expose different capabilities:
 
 - **Streaming edits** -- Telegram and Discord update messages in place as the agent streams output
 - **Interactive cards** -- Feishu uses card-based message formats for richer display
-- **Send-only** -- WeChat and WhatsApp send complete messages without in-place editing
+- **Streaming via Block Kit** -- Slack uses Block Kit for structured streaming output
+- **Streaming markdown** -- DingTalk and WeCom stream markdown-formatted messages
+- **Send-only** -- WeChat sends complete messages without in-place editing
+- **Basic text** -- QQ Bot sends plain text messages without streaming
 
 ## Mobile
 

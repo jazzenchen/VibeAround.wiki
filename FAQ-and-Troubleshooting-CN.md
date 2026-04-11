@@ -48,32 +48,26 @@
 
 **症状**：任何拥有隧道 URL 的人都可以访问你的 VibeAround 仪表盘。
 
-**原因**：隧道暴露的仪表盘没有认证层。这是一个已知限制。
+**缓解措施**：VibeAround 在所有 HTTP、WebSocket 和 MCP 端点上使用 bearer-token 认证。每次守护进程启动时生成一个 32 字节的令牌，存储在 `~/.vibearound/auth.json`（0600 权限）中。令牌自动注入到 Agent MCP 配置和 Web 仪表盘的初始加载 URL 中。这可以防止 DNS 重绑定攻击和未授权的跨域请求。
 
-**替代方案**：
-- 使用 Cloudflare Tunnel 配合 Cloudflare Access 在 Cloudflare 层添加认证
+**额外加固**：
+- 使用 Cloudflare Tunnel 配合 Cloudflare Access 添加额外的认证层
 - 避免公开分享你的隧道 URL
-- 如果只需要本地访问，在 settings.json 中将隧道提供商设为 `"none"`：
-  ```json
-  {
-    "tunnel": {
-      "provider": "none"
-    }
-  }
-  ```
+- 如果只需要本地访问，在 settings.json 中将隧道提供商设为 `"none"`
 
 ### Agent 未找到或无法工作
 
 **症状**：Agent 已列在 `enabled_agents` 中，但选择后无法工作。
 
 **解决方法**：
-1. 确认 Agent CLI 已安装并在 PATH 中可用：
-   - Claude Code：`claude --version`
-   - Gemini CLI：`gemini --version`
+1. npm 类 Agent（Claude Code、Gemini CLI、Codex CLI）首次使用时自动安装——检查终端是否有安装错误
+2. CLI 类 Agent 需要手动安装并确保在 PATH 中可用：
+   - Cursor CLI：`cursor-agent --version`
+   - Kiro CLI：`kiro-cli --version`
+   - Qwen Code：`qwen --version`
    - OpenCode：`opencode --version`
-   - Codex：`codex --version`
-2. 检查 Agent 是否包含在 settings.json 的 `enabled_agents` 中
-3. 尝试切换到该 Agent 并检查终端输出的错误信息
+3. 检查 Agent 是否包含在 settings.json 的 `enabled_agents` 中
+4. 尝试切换到该 Agent 并检查终端输出的错误信息
 
 ### 重启后会话丢失
 
@@ -126,6 +120,17 @@
 
 **状态**：`/workspaces` 聊天命令尚未实现。工作区可以通过桌面应用的工作区标签页（通过 UI 顶部的 "VibeAround | Workspaces" 切换）或直接编辑 settings.json 来管理。
 
+### 实时预览无法加载
+
+**症状**：Agent 调用了 `preview` 或 `md_preview`，但预览 URL 显示错误或空白页面。
+
+**解决方法**：
+1. **开发服务器未运行** — `preview` 工具代理到 localhost 上运行的开发服务器。确保在调用预览之前已启动开发服务器。
+2. **端口被拒绝** — VibeAround 阻止预览代理到敏感端口（22、25、3306、5432、6379、27017 等）。如果 Agent 的开发服务器运行在这些端口上，请更换到其他端口。
+3. **IPv4 与 IPv6** — 代理先尝试 `127.0.0.1`，然后回退到 `[::1]`。两者都应该自动工作。如果都不行，请检查开发服务器是否确实绑定在回环地址上。
+4. **预览已过期** — 预览 URL 在 5 分钟后过期。请从 Agent 请求新的预览。
+5. **Markdown 文件未找到** — 对于 `md_preview`，检查文件路径是否正确且文件存在于磁盘上。
+
 ### 斜杠命令不工作
 
 **症状**：你输入了斜杠命令但未被识别。
@@ -137,12 +142,10 @@
 | 限制 | 详情 |
 |---|---|
 | WhatsApp 不可用 | Baileys v7 设备关联的上游 bug |
-| 隧道无认证 | 仪表盘暴露时没有认证保护 |
-| 插件路径硬编码 | 无动态插件发现或安装机制 |
-| 无预构建二进制文件 | 必须从源码构建 |
 | 无工作区切换命令 | 仅桌面 UI 支持；`/workspaces` 未实现 |
 | 无会话持久化 | 重启后会话丢失 |
 | 斜杠命令有限 | 仅支持 `/help` |
+| 仅 Apple Silicon | 发布的 DMG 仅支持 aarch64；Intel Mac 需从源码构建 |
 
 ## 相关页面
 

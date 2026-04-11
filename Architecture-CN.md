@@ -19,7 +19,15 @@
               │  └──────┬──────┘  │
               │         │         │
               │  ┌──────┴──────┐  │
-              │  │Agent Factory│  │   ← spawns Claude/Gemini/Codex/OpenCode
+              │  │Agent Factory│  │   ← 生成 7 种 Agent（见下文）
+              │  └─────────────┘  │
+              │                   │
+              │  ┌─────────────┐  │
+              │  │Skills + MCP │  │   ← 自动同步技能与 MCP 到 Agent
+              │  └─────────────┘  │
+              │                   │
+              │  ┌─────────────┐  │
+              │  │Live Preview │  │   ← preview 与 md_preview MCP 工具
               │  └─────────────┘  │
               │                   │
               │  ┌─────────────┐  │
@@ -44,11 +52,26 @@
 
 ### Agent Factory
 
-负责生成 Agent 进程。所有四种 Agent（Claude Code、Gemini CLI、OpenCode、Codex）均通过 `StdioAcpProvider` 启动，该 Provider 通过 stdio 上的 ACP（JSON-RPC 2.0）协议进行通信。Factory 为每种 Agent 类型解析正确的 CLI 命令，并在已解析的工作区目录中启动子进程。
+负责生成 Agent 进程。所有七种 Agent（Claude Code、Gemini CLI、Codex CLI、Cursor CLI、Kiro CLI、Qwen Code、OpenCode）均通过 `StdioAcpProvider` 启动，该 Provider 通过 stdio 上的 ACP（JSON-RPC 2.0）协议进行通信。Factory 为每种 Agent 类型解析正确的 CLI 命令，并在已解析的工作区目录中启动子进程。
+
+### Skills + MCP 自动集成
+
+启动时，VibeAround 会将其内置技能（`vibearound`、`va-preview`、`va-md-preview`）和 MCP 服务器端点自动同步到每个已启用 Agent 的配置中。这确保每个 Agent 无需手动配置即可访问 VibeAround 的 MCP 工具。
+
+所有 HTTP、WebSocket 和 MCP 端点均通过 Bearer Token 认证保护。Token 存储在 `~/.vibearound/auth.json` 中，并自动注入到 Agent 配置中。
+
+### Live Preview 服务
+
+提供两个 MCP 工具，让 Agent 能够在浏览器中预览工作成果：
+
+- **`preview`** -- 服务器预览。将 Agent 的本地开发服务器包装在 iframe 中，并将请求反向代理到 `localhost:<port>`。端口拒绝列表阻止代理到敏感端口（如数据库、VibeAround 运行时自身）。代理器优先尝试 IPv4，失败后回退到 IPv6 回环地址。
+- **`md_preview`** -- Markdown 预览。在服务端读取 Markdown 文件，然后在客户端使用 `marked.js` 渲染。
+
+两个工具均使用临时预览存储（`preview_entries.rs`），生成具有 5 分钟 TTL 的短期 slug。slug 本身即作为认证凭证——访问预览 URL 无需额外的 Bearer Token。TTL 过期后，slug 会被自动清理，预览不再可达。
 
 ### Channel Manager
 
-负责发现和启动 Channel 插件。插件从以下两个位置加载：
+负责发现和启动 Channel 插件。目前支持 8 个 Channel 插件。插件从以下两个位置加载：
 
 1. `src/plugins/<name>/`（内置插件）
 2. `~/.vibearound/plugins/<name>/`（用户安装的插件）

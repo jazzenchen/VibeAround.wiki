@@ -37,11 +37,24 @@ This produces the `dist/main.js` entry point that the host loads at runtime.
 
 The shared SDK ([@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk)) is published to npm and used as a dependency by each plugin. Each plugin has its own GitHub repository under `jazzenchen/`.
 
-Bundled plugins (Telegram, Feishu, Discord, WeChat, WhatsApp) are built as part of the main prebuild step.
+Bundled plugins (Telegram, Feishu, Discord, Slack, DingTalk, WeCom, QQ Bot, WeChat, WhatsApp) are built as part of the main prebuild step.
 
-## Known issue: no release binaries
+## Release builds
 
-There are no pre-built release binaries at this time. You must build from source. Packaging and distribution is planned but not yet implemented.
+Pre-built release DMGs for Apple Silicon (aarch64) are available on the [GitHub Releases](https://github.com/jazzenchen/VibeAround/releases) page. Each release is Developer ID signed, notarized, and stapled by Apple.
+
+To build a release DMG from source:
+
+```bash
+cd src
+./build.sh
+```
+
+The `build.sh` script runs `cargo tauri build`, then signs, notarizes, and staples the DMG. The output is at `src/target/release/bundle/dmg/VibeAround_<version>_aarch64.dmg`.
+
+Prerequisites for release builds:
+- Apple Developer ID certificate installed in Keychain
+- `apple-sign.config` with notarization credentials (Apple ID, team ID, app-specific password)
 
 ## Development workflow
 

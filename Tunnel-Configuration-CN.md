@@ -121,6 +121,18 @@ Localtunnel 适合快速拿到一个公网 URL。
 - 需要长期运行或常驻访问
 - 希望获得更强的运维一致性
 
+## 认证
+
+所有 HTTP、WebSocket 和 MCP 端点均受 bearer-token 认证保护。每次守护进程启动时生成一个加密安全的 32 字节随机令牌，存储在 `~/.vibearound/auth.json`（文件权限 0600）中。令牌自动：
+
+- 作为 `?token=<hex>` 查询参数注入到每个 Agent 的 MCP 配置中
+- 包含在 Web 仪表盘的初始加载 URL 中
+- 每次请求时通过常量时间比较验证
+
+隧道激活时，bearer token 防止从公网 URL 进行未授权访问。守护进程重启时旧令牌失效，过期的浏览器标签页将收到 401 Unauthorized 响应。
+
+如需额外安全性，可在隧道之上叠加 Cloudflare Access 或类似的身份感知代理。
+
 ## 运维建议
 
 选择 provider 时，可以这样理解：

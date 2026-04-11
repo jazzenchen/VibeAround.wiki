@@ -126,9 +126,17 @@ Cloudflare Tunnel is suitable for long-running setups and custom domains.
 
 Use Cloudflare Tunnel for a stable, domain-oriented setup with long-running or always-on access.
 
-## Known issue: no authentication layer
+## Authentication
 
-Tunnel-exposed dashboards currently have no authentication layer. Anyone with the public URL can access the dashboard. Be cautious when exposing your dashboard via a tunnel, especially on untrusted networks.
+All HTTP, WebSocket, and MCP endpoints are protected by bearer-token authentication. A cryptographically random 32-byte token is generated on every daemon start and stored at `~/.vibearound/auth.json` (file mode 0600). The token is automatically:
+
+- Injected into each agent's MCP config as a `?token=<hex>` query parameter
+- Included in the web dashboard's initial load URL
+- Validated on every request via constant-time comparison
+
+When a tunnel is active, the bearer token prevents unauthorized access from the public URL. Old tokens are invalidated on daemon restart, so stale browser tabs will receive a 401 Unauthorized response.
+
+For additional security, you can layer Cloudflare Access or similar identity-aware proxies on top of the tunnel.
 
 ## Operational guidance
 

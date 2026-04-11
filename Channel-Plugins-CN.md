@@ -35,7 +35,7 @@ SDK 提供：
 - **`redirectConsoleToStderr()`** -- 将 `console.log` 重定向到 stderr，以保持 stdout 对 JSON-RPC 管道的干净
 - 重新导出的 ACP SDK 类型：`Agent`、`Client`、`ContentBlock`、`SessionNotification` 等
 
-当前 SDK 版本：**0.1.1**
+当前 SDK 版本：**0.3.0**
 
 安装：
 
@@ -60,6 +60,10 @@ npm install @vibearound/plugin-channel-sdk
 | Telegram | `@vibearound/plugin-telegram` | grammy | Bot token | 支持（流式编辑） | 可用 | [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram) |
 | 飞书 / Lark | `@vibearound/plugin-feishu` | @larksuiteoapi/node-sdk | App ID + App Secret | 支持（交互式卡片） | 可用 | [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu) |
 | Discord | `@vibearound/plugin-discord` | discord.js | Bot token | 支持（流式编辑） | 可用 | [vibearound-plugin-discord](https://github.com/jazzenchen/vibearound-plugin-discord) |
+| Slack | `@vibearound/plugin-slack` | @slack/bolt | Bot token | 支持（Block Kit 流式） | 可用 | [vibearound-plugin-slack](https://github.com/jazzenchen/vibearound-plugin-slack) |
+| 钉钉 | `@vibearound/plugin-dingtalk` | dingtalk-stream | 应用凭证 | 支持（markdown 流式） | 可用 | [vibearound-plugin-dingtalk](https://github.com/jazzenchen/vibearound-plugin-dingtalk) |
+| 企业微信 | `@vibearound/plugin-wecom` | wecom SDK | 应用凭证 | 支持（markdown 流式） | 可用 | [vibearound-plugin-wecom](https://github.com/jazzenchen/vibearound-plugin-wecom) |
+| QQ Bot | `@vibearound/plugin-qqbot` | qq-bot-sdk | Bot 凭证 | 不支持（纯文本） | 可用 | [vibearound-plugin-qqbot](https://github.com/jazzenchen/vibearound-plugin-qqbot) |
 | 微信 | `@vibearound/plugin-weixin-openclaw-bridge` | OpenClaw bridge | 二维码登录 | 不支持（仅发送） | 可用 | [vibearound-plugin-weixin-openclaw-bridge](https://github.com/jazzenchen/vibearound-plugin-weixin-openclaw-bridge) |
 | WhatsApp | `@vibearound/plugin-whatsapp` | baileys | 配对码 | 不支持（仅发送） | 阻塞中 | [vibearound-plugin-whatsapp](https://github.com/jazzenchen/vibearound-plugin-whatsapp) |
 
@@ -94,6 +98,36 @@ npm install @vibearound/plugin-channel-sdk
 - **认证**：通过微信手机端扫描二维码
 - **能力**：仅发送（不支持消息编辑）
 - **渲染**：每个输出区块作为单独的文本消息发送；在 prompt 分发前等待 `startTyping()`
+
+### Slack
+
+- **平台 SDK**：[@slack/bolt](https://slack.dev/bolt-js/)
+- **认证**：Slack API 仪表盘的 Bot User OAuth Token
+- **能力**：通过 Block Kit 实现流式编辑、思考过程展示、工具使用展示
+- **交互模式**：机器人响应以 `/va` 前缀发送的消息
+- **渲染**：基于区块，使用 Block Kit 格式化结构化输出
+
+### 钉钉
+
+- **平台 SDK**：dingtalk-stream
+- **认证**：钉钉开放平台的 App Key 和 App Secret
+- **能力**：markdown 流式编辑、思考过程展示、工具使用展示、图片输入
+- **渲染**：每个输出区块渲染为实时更新的 markdown 消息
+- **图片支持**：用户可发送图片和图文混合（richText）消息；base64 消息 ID 已做文件系统安全处理
+
+### 企业微信
+
+- **平台 SDK**：WeCom API
+- **认证**：企业微信管理后台的企业 ID、Agent ID 和 Secret
+- **能力**：markdown 流式编辑、思考过程展示、工具使用展示
+- **渲染**：每个输出区块以 markdown 格式流式消息发送
+
+### QQ Bot
+
+- **平台 SDK**：QQ Bot SDK
+- **认证**：QQ 开放平台的 App ID、Token 和 App Secret
+- **能力**：纯文本（不支持流式编辑）
+- **渲染**：每个输出区块作为独立的纯文本消息发送
 
 ### WhatsApp
 

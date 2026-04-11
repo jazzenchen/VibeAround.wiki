@@ -8,7 +8,7 @@
 | Node.js | 20+ | Required by channel plugins |
 | Bun | 1.3+ | Used for the web UI build and plugin dev scripts |
 
-You also need the CLI for whichever agents you plan to enable (e.g. `claude`, `gemini`, `opencode`, `codex`). See [Supported Agents](Supported-Agents) for the exact invocations.
+You also need the CLI for whichever agents you plan to enable (e.g. `claude`, `gemini`, `opencode`, `codex`, `cursor`, `kiro`, `qwen`). npm-based agents (Claude Code, Gemini CLI, Codex CLI) are auto-installed on first use. See [Supported Agents](Supported-Agents) for details.
 
 ## Build from source
 
@@ -19,16 +19,16 @@ bun run prebuild
 bun run dev
 ```
 
-This compiles the Rust core, builds the web UI, builds bundled channel plugins, and launches the Tauri desktop app.
+This compiles the Rust core, builds the web UI, builds bundled channel plugins, and launches the Tauri desktop app in development mode.
 
-There are no pre-built release binaries at this time. See [Build and Packaging](Build-and-Packaging) for more detail.
+Pre-built release DMGs for Apple Silicon are available on the [GitHub Releases](https://github.com/jazzenchen/VibeAround/releases) page. See [Build and Packaging](Build-and-Packaging) for building from source.
 
 ## First-run onboarding
 
 When you launch the desktop app for the first time, the onboarding wizard walks you through initial setup:
 
-1. **Agents** -- choose which agents to enable and pick a default. All four (Claude Code, Gemini CLI, OpenCode, Codex) are available.
-2. **Channels** -- configure IM channel plugins you want to activate (Telegram, Feishu, Discord, WeChat). Each channel has its own auth flow (bot tokens, app credentials, QR login).
+1. **Agents** -- choose which agents to enable and pick a default. All seven agents are available: Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, Qwen Code, and OpenCode.
+2. **Channels** -- configure IM channel plugins you want to activate (Telegram, Feishu, Discord, Slack, WeChat, DingTalk, WeCom, QQ Bot). Each channel has its own auth flow (bot tokens, app credentials, QR login).
 3. **Tunnel** -- optionally select a tunnel provider to expose the web dashboard publicly. You can also choose "None" to disable tunneling entirely.
 4. **Workspaces** -- the default workspace is created automatically at `~/.vibearound/workspaces/{agent}-default`. You can add custom workspace paths later.
 
@@ -68,7 +68,7 @@ All runtime config lives in `~/.vibearound/settings.json`. Example:
 ```json
 {
   "default_agent": "claude",
-  "enabled_agents": ["claude", "gemini", "opencode", "codex"],
+  "enabled_agents": ["claude", "gemini", "opencode", "codex", "cursor", "kiro", "qwen"],
   "workspaces": ["/path/to/your/project"],
   "default_workspace": "",
   "channels": {

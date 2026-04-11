@@ -19,7 +19,15 @@
               │  └──────┬──────┘  │
               │         │         │
               │  ┌──────┴──────┐  │
-              │  │Agent Factory│  │   ← spawns Claude/Gemini/Codex/OpenCode
+              │  │Agent Factory│  │   ← spawns 7 agents (see below)
+              │  └─────────────┘  │
+              │                   │
+              │  ┌─────────────┐  │
+              │  │Skills + MCP │  │   ← auto-syncs skills & MCP into agents
+              │  └─────────────┘  │
+              │                   │
+              │  ┌─────────────┐  │
+              │  │Live Preview │  │   ← preview & md_preview MCP tools
               │  └─────────────┘  │
               │                   │
               │  ┌─────────────┐  │
@@ -44,11 +52,26 @@ The central prompt router. Each agent route is represented by an **ACPPod**, whi
 
 ### Agent Factory
 
-Responsible for spawning agent processes. All four agents (Claude Code, Gemini CLI, OpenCode, Codex) are started via `StdioAcpProvider`, which communicates over ACP (JSON-RPC 2.0) on stdio. The factory resolves the correct CLI command for each agent kind and starts the subprocess in the resolved workspace directory.
+Responsible for spawning agent processes. All seven agents (Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, Qwen Code, OpenCode) are started via `StdioAcpProvider`, which communicates over ACP (JSON-RPC 2.0) on stdio. The factory resolves the correct CLI command for each agent kind and starts the subprocess in the resolved workspace directory.
+
+### Skills + MCP Auto-Integration
+
+On startup, VibeAround syncs its built-in skills (`vibearound`, `va-preview`, `va-md-preview`) and the MCP server endpoint into each enabled agent's configuration. This ensures every agent has access to VibeAround's MCP tools without manual setup.
+
+All HTTP, WebSocket, and MCP endpoints are protected by bearer-token authentication. Tokens are stored in `~/.vibearound/auth.json` and injected into agent configs automatically.
+
+### Live Preview Service
+
+Provides two MCP tools that let agents preview work in the browser:
+
+- **`preview`** -- server preview. Wraps the agent's local dev server in an iframe and reverse-proxies requests to `localhost:<port>`. A port deny-list prevents proxying to sensitive ports (e.g. databases, the VibeAround runtime itself). The proxy attempts IPv4 first, then falls back to IPv6 loopback.
+- **`md_preview`** -- markdown preview. Reads a markdown file from disk on the server side and renders it client-side with `marked.js`.
+
+Both tools use an ephemeral preview store (`preview_entries.rs`) that generates short-lived slugs with a 5-minute TTL. The slug itself acts as authentication -- no separate bearer token is required to access a preview URL. Once the TTL expires, the slug is cleaned up and the preview is no longer reachable.
 
 ### Channel Manager
 
-Discovers and starts channel plugins. Plugins are loaded from two locations:
+Discovers and starts channel plugins. Eight channel plugins are currently supported. Plugins are loaded from two locations:
 
 1. `src/plugins/<name>/` (bundled)
 2. `~/.vibearound/plugins/<name>/` (user-installed)

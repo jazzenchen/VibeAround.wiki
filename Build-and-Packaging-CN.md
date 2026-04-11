@@ -37,11 +37,24 @@ bun run build
 
 共享 SDK（[@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk)）已发布到 npm，各插件将其作为依赖使用。每个插件在 `jazzenchen/` 下都有自己的 GitHub 仓库。
 
-内置插件（Telegram、飞书、Discord、微信、WhatsApp）作为主预构建步骤的一部分进行构建。
+内置插件（Telegram、飞书、Discord、Slack、钉钉、企业微信、QQ Bot、微信、WhatsApp）作为主预构建步骤的一部分进行构建。
 
-## 已知问题：无预构建二进制文件
+## 发布构建
 
-目前没有提供预构建的发布二进制文件。你必须从源码进行构建。打包和分发功能已在计划中，但尚未实现。
+Apple Silicon（aarch64）的预构建发布 DMG 可在 [GitHub Releases](https://github.com/jazzenchen/VibeAround/releases) 页面下载。每个发布版本均经过 Apple Developer ID 签名、公证和装订。
+
+从源码构建发布 DMG：
+
+```bash
+cd src
+./build.sh
+```
+
+`build.sh` 脚本运行 `cargo tauri build`，然后签名、公证和装订 DMG。输出位于 `src/target/release/bundle/dmg/VibeAround_<version>_aarch64.dmg`。
+
+发布构建的前置条件：
+- Keychain 中已安装 Apple Developer ID 证书
+- `apple-sign.config` 中配置了公证凭证（Apple ID、团队 ID、应用专用密码）
 
 ## 开发工作流
 
