@@ -61,7 +61,24 @@ VibeAround 支持 7 个编程 Agent，全部通过 [ACP (Agent Client Protocol)]
 
 集成会在每次启动时为已启用 Agent 写入，禁用后移除，VibeAround 版本变更时自动更新。集成记录带有 `metadata: vibearound` 字段用于版本跟踪。
 
-典型位置：
+### 注入的 Skill
+
+| Skill | 用途 |
+|---|---|
+| `vibearound` | 会话接力与工作空间命令 |
+| `va-preview` | 启动 dev server 的实时预览（返回可分享 URL） |
+| `va-md-preview` | 启动 Markdown 文件预览（返回可分享 URL） |
+
+### 暴露给 Agent 的 MCP 工具
+
+| 工具 | 说明 |
+|---|---|
+| `prepare_handover` | 导出会话以便在 IM 中 pickup |
+| `register_workspace` | 注册一个工作空间目录 |
+| `preview` | 启动 dev server 的实时预览（返回可分享 URL） |
+| `md_preview` | 启动 Markdown 文件预览（返回可分享 URL） |
+
+### 每个 Agent 的集成路径
 
 | Agent | MCP 配置 | Skill 文件 |
 |---|---|---|

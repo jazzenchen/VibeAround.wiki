@@ -126,36 +126,6 @@ npm install @vibearound/plugin-channel-sdk
 - **认证**：QQ 开放平台的 App ID + App Token
 - **能力**：QQ 频道子频道内仅发送
 
-### Slack
-
-- **平台 SDK**：[@slack/bolt](https://slack.dev/bolt-js/)
-- **认证**：Slack API 仪表盘的 Bot User OAuth Token
-- **能力**：通过 Block Kit 实现流式编辑、思考过程展示、工具使用展示
-- **交互模式**：机器人响应以 `/va` 前缀发送的消息
-- **渲染**：基于区块，使用 Block Kit 格式化结构化输出
-
-### 钉钉
-
-- **平台 SDK**：dingtalk-stream
-- **认证**：钉钉开放平台的 App Key 和 App Secret
-- **能力**：markdown 流式编辑、思考过程展示、工具使用展示、图片输入
-- **渲染**：每个输出区块渲染为实时更新的 markdown 消息
-- **图片支持**：用户可发送图片和图文混合（richText）消息；base64 消息 ID 已做文件系统安全处理
-
-### 企业微信
-
-- **平台 SDK**：WeCom API
-- **认证**：企业微信管理后台的企业 ID、Agent ID 和 Secret
-- **能力**：markdown 流式编辑、思考过程展示、工具使用展示
-- **渲染**：每个输出区块以 markdown 格式流式消息发送
-
-### QQ Bot
-
-- **平台 SDK**：QQ Bot SDK
-- **认证**：QQ 开放平台的 App ID、Token 和 App Secret
-- **能力**：纯文本（不支持流式编辑）
-- **渲染**：每个输出区块作为独立的纯文本消息发送
-
 ### WhatsApp
 
 - **平台 SDK**：[Baileys](https://github.com/WhiskeySockets/Baileys) v7
