@@ -1,123 +1,14 @@
-# Channel 配置指南
+# 频道配置
 
-VibeAround 通过插件支持聊天类 channel 接入。目前文档中列出的官方 channels 有：
+频道插件在 `~/.vibearound/settings.json` 的 `channels` 段配置。`channels` 下的每个键对应一个插件名，其值会在初始化时直接传给该插件。
 
-- Telegram
-- 飞书（Lark）
-- 微信（OpenClaw 桥接）
-
-## 运行时模型
-
-Channel 是由运行时统一管理的 transport surface，而不是各自独立保存 session 真相的产品。
-
-这意味着：
-
-- channel 负责把消息带入系统
-- session 层负责对话状态和 active-agent 语义
-- channel 层负责把结果渲染回用户入口
-
-也正因为如此，IM channels 和 web chat 虽然 transport 不同，但可以共享同一套 session 模型。
-
-## Channel 是如何加载的
-
-Channel 插件是独立的运行时组件。
-
-对于每个启用的 channel，运行时都期望在以下路径找到构建后的入口：
-
-- `~/.vibearound/plugins/<channel>/dist/main.js`
-
-示例：
-
-- `~/.vibearound/plugins/telegram/dist/main.js`
-- `~/.vibearound/plugins/feishu/dist/main.js`
-- `~/.vibearound/plugins/weixin-openclaw-bridge/dist/main.js`
-
-官方插件仓库：
-
-- [vibearound-plugin-telegram](https://github.com/jazzenchen/vibearound-plugin-telegram)
-- [vibearound-plugin-feishu](https://github.com/jazzenchen/vibearound-plugin-feishu)
-- [vibearound-plugin-weixin-openclaw-bridge](https://github.com/jazzenchen/vibearound-plugin-weixin-openclaw-bridge)
-
-## 配置前提
-
-一个 channel 想要成功启动，运行时通常至少需要：
-
-- 配置中该 channel 处于启用状态
-- 该 channel 所需的凭据已填写
-- 对应的 plugin runtime 已放到预期目录
-
-只要其中任意一项缺失，即使配置看起来存在，channel 也可能仍然不可用。
-
-## Telegram
-
-### 创建 bot
-
-1. 打开 Telegram
-2. 与 [@BotFather](https://t.me/BotFather) 对话
-3. 创建 bot 并拿到 bot token
-
-### 配置凭据
-
-在 `~/.vibearound/settings.json` 中加入 Telegram 配置：
+## 通用结构
 
 ```json
 {
   "channels": {
-    "telegram": {
-      "bot_token": "YOUR_TELEGRAM_BOT_TOKEN"
-    }
-  }
-}
-```
-
-### 说明
-
-- Telegram 一般通过轮询式插件行为接入
-- 如果所在地区访问 Telegram 受限，需要按实际网络环境配置代理
-
-## 飞书（Lark）
-
-### 创建应用
-
-1. 在 [飞书开放平台](https://open.feishu.cn/app) 创建企业自建应用
-2. 获取应用凭据
-3. 在飞书控制台授予所需权限
-
-### 配置凭据
-
-```json
-{
-  "channels": {
-    "feishu": {
-      "app_id": "YOUR_FEISHU_APP_ID",
-      "app_secret": "YOUR_FEISHU_APP_SECRET"
-    }
-  }
-}
-```
-
-### 说明
-
-- 飞书通过已安装的 channel plugin runtime 接入
-- 具体传输细节属于插件实现，可以独立于 host wiki 演进
-
-## 微信（OpenClaw 桥接）
-
-### 配置
-
-微信 channel 使用 OpenClaw 桥接协议。认证通过运行时二维码扫码完成，无需预先配置静态凭据。
-
-1. 启动 VibeAround
-2. 在桌面应用或 web dashboard 中使用二维码登录流程授权 bot
-
-### 配置文件
-
-在 `~/.vibearound/settings.json` 中加入微信配置：
-
-```json
-{
-  "channels": {
-    "weixin-openclaw-bridge": {
+    "<plugin-name>": {
+      "<plugin-specific-fields>": "...",
       "verbose": {
         "show_thinking": true,
         "show_tool_use": true
@@ -127,60 +18,284 @@ Channel 插件是独立的运行时组件。
 }
 ```
 
-`bot_token` 和 `account_id` 在二维码登录成功后自动填充。
+每个频道都支持可选的 `verbose` 对象：
 
-### 说明
+| 字段 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `show_thinking` | boolean | `false` | 在频道输出中显示 Agent thinking 块 |
+| `show_tool_use` | boolean | `false` | 在频道输出中显示 tool-use 块 |
 
-- 通过 `ilink/bot/getupdates` 长轮询接收消息
-- 支持输入指示器（`startTyping` / `stopTyping`）
-- 基于 block 的渲染：每个变体 block 作为独立消息发送
-- 二维码登录能力在插件的 `plugin.json` 中声明，在 onboarding 中展示
+## 插件加载方式
 
-## 可选 verbose 配置
+每个启用的频道，Runtime 期望找到插件入口：
 
-Channel 插件可能支持额外的 verbose 输出选项。
+- `src/plugins/<channel>/dist/main.js`（内置）
+- `~/.vibearound/plugins/<channel>/dist/main.js`（用户安装）
 
-例如：
+只要 `channels` 下存在对应配置且凭证有效，频道即视为启用，不需要单独的 `enabled` 开关。
+
+## Telegram
+
+**必填字段**：`bot_token`
+
+### 配置步骤
+
+1. 在 Telegram 中打开 [@BotFather](https://t.me/botfather)
+2. 发送 `/newbot` 并按提示创建 Bot
+3. 复制 Bot Token
+
+### 配置示例
 
 ```json
 {
   "channels": {
     "telegram": {
-      "bot_token": "YOUR_TELEGRAM_BOT_TOKEN",
-      "verbose": {
-        "show_thinking": false,
-        "show_tool_use": true
-      }
+      "bot_token": "123456789:ABCdefGHIjklMNOpqrSTUvwxYZ",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
     }
   }
 }
 ```
 
-具体支持哪些 key，以对应 channel plugin 的实现为准。
+## 飞书 / Lark
+
+**必填字段**：`app_id`、`app_secret`
+
+### 配置步骤
+
+1. 在[飞书开放平台](https://open.feishu.cn/app)创建自建应用
+2. 从凭证与基础信息页复制 App ID 和 App Secret
+3. 在飞书控制台授予所需权限
+4. 配置事件订阅以接收消息
+5. 将应用添加到群组或启用私聊
+
+### 配置示例
+
+```json
+{
+  "channels": {
+    "feishu": {
+      "app_id": "cli_xxxxxxxxxxxx",
+      "app_secret": "your-app-secret",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    }
+  }
+}
+```
+
+响应会以 V2 交互卡片呈现，随 Agent 流式输出原地更新。
+
+## Discord
+
+**必填字段**：`bot_token`
+
+### 配置步骤
+
+1. 访问 [Discord Developer Portal](https://discord.com/developers/applications)
+2. 新建应用后在 **Bot** 页生成 Token
+3. 打开 Privileged Gateway Intents：
+   - **Message Content Intent**：开启
+   - **Server Members Intent**：可选，推荐开启
+4. 在 **OAuth2 > URL Generator** 中选择作用域 `bot` 和权限 `Send Messages`、`Read Message History`、`Embed Links`
+5. 打开生成的邀请链接把 Bot 添加到服务器
+
+### 配置示例
+
+```json
+{
+  "channels": {
+    "discord": {
+      "bot_token": "your-discord-bot-token",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    }
+  }
+}
+```
+
+Bot 仅在被 **@ 提及** 时响应。被提及的每个 Discord 频道会成为独立的 VibeAround 会话。
+
+## Slack
+
+**必填字段**：`bot_token`、`app_token`
+
+### 配置步骤
+
+1. 在 <https://api.slack.com/apps> 创建 Slack 应用
+2. 启用 **Socket Mode** 并生成 App-Level Token（`xapp-`）
+3. 在 **OAuth & Permissions** 添加 Bot 权限：`chat:write`、`im:history`、`im:read`、`im:write`、`channels:history`、`app_mentions:read`、`commands`
+4. 安装到工作区后复制 Bot User OAuth Token（`xoxb-`）
+5. 在 **Slash Commands** 注册 `/va`（可选 `/vibearound`）— Slack 会拦截 `/`，所以前缀与其他 IM 不同
+
+### 配置示例
+
+```json
+{
+  "channels": {
+    "slack": {
+      "bot_token": "xoxb-...",
+      "app_token": "xapp-...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    }
+  }
+}
+```
+
+使用 `/va switch claude` 代替 `/switch claude`，其余命令同理。
+
+## 微信（OpenClaw Bridge）
+
+**必填字段**：无（运行时通过二维码鉴权）
+
+### 配置步骤
+
+1. 启动 VibeAround
+2. 插件在终端或桌面端显示二维码
+3. 用微信 App 扫码
+
+### 配置示例
+
+```json
+{
+  "channels": {
+    "weixin-openclaw-bridge": {
+      "verbose": { "show_thinking": false, "show_tool_use": false }
+    }
+  }
+}
+```
+
+以纯文本发送响应，不支持流式编辑，仅发送。
+
+## 钉钉
+
+**必填字段**：`app_key`、`app_secret`
+
+### 配置步骤
+
+1. 在[钉钉开放平台](https://open.dingtalk.com/)创建应用
+2. 在应用设置中启用 **Stream 模式**
+3. 复制 AppKey 与 AppSecret
+4. 在应用权限列表中授予消息事件权限
+
+### 配置示例
+
+```json
+{
+  "channels": {
+    "dingtalk": {
+      "app_key": "your-app-key",
+      "app_secret": "your-app-secret",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    }
+  }
+}
+```
+
+## 企业微信
+
+**必填字段**：`bot_id`、`bot_secret`
+
+### 配置步骤
+
+1. 在企业微信管理后台创建自建应用或机器人
+2. 按所用的企业微信 Bot 传输方式复制 Bot ID 与 Secret
+3. 如部署需要，配置回调 URL
+
+### 配置示例
+
+```json
+{
+  "channels": {
+    "wecom": {
+      "bot_id": "your-bot-id",
+      "bot_secret": "your-bot-secret",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    }
+  }
+}
+```
+
+## QQ 频道
+
+**必填字段**：`app_id`、`app_token`
+
+### 配置步骤
+
+1. 在 [QQ 开放平台](https://q.qq.com/) 创建机器人
+2. 复制 App ID 与 App Token
+3. 把机器人加入目标频道
+
+### 配置示例
+
+```json
+{
+  "channels": {
+    "qqbot": {
+      "app_id": "your-app-id",
+      "app_token": "your-app-token",
+      "verbose": { "show_thinking": false, "show_tool_use": false }
+    }
+  }
+}
+```
+
+在 QQ 频道的子频道内仅发送。
+
+## WhatsApp
+
+> **状态：不可用。** Baileys v7 存在上游 Bug，设备配对无法完成，详见 [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)。
+
+**必填字段**：无（运行时通过配对码鉴权）
+
+```json
+{
+  "channels": {
+    "whatsapp": {
+      "verbose": { "show_thinking": false, "show_tool_use": false }
+    }
+  }
+}
+```
+
+## WebSocket（内置）
+
+`ws` 频道是 Web 控制台的 Web Chat 使用的内置 WebSocket 频道，属于 Rust Runtime 而非插件，但 verbose 可配置：
+
+```json
+{
+  "channels": {
+    "ws": {
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    }
+  }
+}
+```
 
 ## 命令与控制流
 
-Channels 与 web chat 共享同一套 session 模型。
+频道与 Web Chat 共用同一会话模型：
 
-这意味着：
-
-- 首条消息默认使用配置中的 default agent，除非该 session 已切换到其他 agent
-- 某些 channel 可能提供 agent switch、help 等命令适配方式
-- 即使用户是在聊天入口里触发命令，session 级命令语义仍由中心层统一定义
+- 首条消息使用默认 Agent，除非会话已选择了其他 Agent
+- 频道适配层暴露 VibeAround 系统命令（`/help`、`/new`、`/switch`、`/handover`、`/pickup`、`/profile`、`/close`、`/agent`、`/pair`）。Slack 中请使用 `/va` 或 `/vibearound` 前缀。
+- 系统命令由 Runtime 处理，不会转发给 Agent
+- `/agent <command>` 把 Agent 原生的斜杠命令原样透传给底层 Agent
 
 ## 排查清单
 
-如果某个 channel 工作不符合预期，建议优先检查：
+频道异常时可依次检查：
 
-- `~/.vibearound/settings.json` 中是否已启用该 channel？
-- 所需凭据是否存在且有效？
-- `~/.vibearound/plugins/<channel>/dist/main.js` 是否存在？
-- 这是 channel 启动问题，还是 session 层路由问题？
-- 如果看起来像 agent switch 异常，问题是默认 agent，还是当前 session 的 active agent？
+1. `~/.vibearound/settings.json` 中是否配置了该频道？
+2. 必填凭证是否存在且有效？
+3. `~/.vibearound/plugins/<channel>/dist/main.js`（或 `src/plugins/` 下的内置版本）是否存在？
+4. 是频道启动问题，还是会话路由问题？
+5. Discord：是否开启了 Message Content Intent？
+6. 飞书：事件订阅是否已配置且可达？
+7. Slack：Socket Mode 是否开启？App Token 是否是 `xapp-` 而非 Bot Token？
+8. 钉钉：应用是否开启了 Stream 模式？
 
 ## 相关页面
 
-- [安装与运行指南](Setup-Guide-CN)
-- [架构说明](Architecture-CN)
-- [运行语义](Operational-Semantics-CN)
-- [FAQ / Troubleshooting](FAQ-and-Troubleshooting-CN)
+- [频道插件](Channel-Plugins-CN)
+- [配置模型](Configuration-Model-CN)
+- [隧道配置](Tunnel-Configuration-CN)
+- [FAQ 和故障排除](FAQ-and-Troubleshooting-CN)

@@ -10,79 +10,99 @@
        │                │                │
        └────────────────┼────────────────┘
                         │
-              ┌─────────┴─────────┐
-              │   Rust Runtime    │
-              │  ┌─────────────┐  │
-              │  │  ACP Hub    │  │   ← routes prompts to agents
-              │  │  (per-route │  │
-              │  │   ACPPod)   │  │
-              │  └──────┬──────┘  │
-              │         │         │
-              │  ┌──────┴──────┐  │
-              │  │Agent Factory│  │   ← spawns Claude/Gemini/Codex/OpenCode
-              │  └─────────────┘  │
-              │                   │
-              │  ┌─────────────┐  │
-              │  │ PTY Manager │  │   ← terminal sessions + tmux
-              │  └─────────────┘  │
-              │                   │
-              │  ┌─────────────┐  │
-              │  │   Tunnels   │  │   ← None / Localtunnel / Ngrok / Cloudflare
-              │  └─────────────┘  │
-              └───────────────────┘
+     ┌──────────────────┴──────────────────┐
+     │          Rust Runtime               │
+     │                                     │
+     │  ┌─────────────┐  ┌──────────────┐  │
+     │  │  ACP Hub    │  │ Conversations│  │
+     │  │ (per-route  │  │  (sessions,  │  │
+     │  │   ACPPod)   │  │   handover)  │  │
+     │  └──────┬──────┘  └──────────────┘  │
+     │         │                           │
+     │  ┌──────┴──────┐  ┌──────────────┐  │
+     │  │   Agents    │  │   Channels   │  │
+     │  │  (factory,  │  │ (SDK plugins │  │
+     │  │   skills)   │  │  over stdio) │  │
+     │  └─────────────┘  └──────────────┘  │
+     │                                     │
+     │  ┌─────────────┐  ┌──────────────┐  │
+     │  │     PTY     │  │   Previews   │  │
+     │  │ (terminal,  │  │  (dev server │  │
+     │  │   tmux)     │  │   proxies)   │  │
+     │  └─────────────┘  └──────────────┘  │
+     │                                     │
+     │  ┌─────────────┐  ┌──────────────┐  │
+     │  │   Tunnels   │  │     Auth     │  │
+     │  │ (ngrok, lt, │  │  (pairing    │  │
+     │  │ cloudflare) │  │    code)     │  │
+     │  └─────────────┘  └──────────────┘  │
+     └─────────────────────────────────────┘
 ```
 
 All three surfaces (Desktop, Web, IM) connect to the same Rust runtime. The runtime is the single source of truth for agent sessions, workspace state, and configuration.
 
-## Core components
+## Core modules
 
-### ACP Hub
+### ACP Hub (`core/src/lib.rs` + routing)
 
-The central prompt router. Each agent route is represented by an **ACPPod**, which holds per-agent state including the spawned process handle, session info, and cached `available_commands_update` list.
+The central prompt router. Each agent route is represented by an **ACPPod**, which holds per-agent state: the spawned process handle, session info, and cached `available_commands_update` list.
 
-`prompt()` is blocking per the ACP spec. Concurrent chats from different surfaces are multiplexed via `spawn_local`, so one blocking prompt does not prevent other sessions from proceeding.
+`prompt()` is blocking per the ACP spec. Concurrent prompts from different surfaces are multiplexed through `spawn_local`, so one blocking prompt does not prevent other sessions from proceeding.
 
-### Agent Factory
+### Agents (`core/src/agent`)
 
-Responsible for spawning agent processes. All four agents (Claude Code, Gemini CLI, OpenCode, Codex) are started via `StdioAcpProvider`, which communicates over ACP (JSON-RPC 2.0) on stdio. The factory resolves the correct CLI command for each agent kind and starts the subprocess in the resolved workspace directory.
+Factory responsible for spawning agent processes. All supported agents (Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, Qwen Code, OpenCode) are started via `StdioAcpProvider`, which communicates over ACP (JSON-RPC 2.0) on stdio. Handles agent-level skill/MCP injection (see [Supported Agents](Supported-Agents)).
 
-### Channel Manager
+### Conversations (`core/src/conversations`)
 
-Discovers and starts channel plugins. Plugins are loaded from two locations:
+Owns session lifecycle, slash-command dispatch, and the handover / pickup mechanism. System commands (`/new`, `/switch`, `/handover`, `/pickup`, `/profile`, `/close`, `/agent`) live here.
+
+### Channels (`core/src/channels`)
+
+Discovers and starts IM channel plugins. Plugins are loaded from two locations:
 
 1. `src/plugins/<name>/` (bundled)
-2. `~/.vibearound/plugins/<name>/` (user-installed)
+2. `~/.vibearound/plugins/<name>/` (user-installed or onboarded)
 
-Each plugin is a Node.js process communicating with the host over ACP stdio. The Channel Manager starts plugins whose channel is configured in `settings.json` and handles their lifecycle.
+Each plugin is a Node.js subprocess communicating with the host over ACP stdio. The module handles plugin lifecycle, transport (`transport_stdio`, `transport_websocket`), and the `BlockRenderer`-based prompt / system-text routing.
 
-### PTY Manager
+### PTY (`core/src/pty`)
 
-Manages terminal sessions and tmux-style multiplexing for the web dashboard. Provides the terminal and session infrastructure that the web UI exposes.
+Manages browser-accessible terminal sessions, with optional tmux attachment. Exposes the Web Terminal via the web dashboard.
 
-### Tunnels
+### Previews (`core/src/previews`)
 
-An optional access layer that exposes the web dashboard to a public URL. Supports four modes: None (disabled), Localtunnel, Ngrok, and Cloudflare Tunnel. The tunnel does not change agent or session semantics -- it only affects how the dashboard is reached.
+Short-lived URL provisioning for dev servers and rendered Markdown/HTML. Agents trigger previews through the MCP endpoint; the runtime proxies traffic and hands out shareable links.
+
+### Tunnels (`core/src/tunnels`)
+
+Pluggable outbound tunneling that exposes the web dashboard, Web Terminal, and Preview URLs off localhost. Providers: None, Localtunnel, Ngrok, Cloudflare Tunnel.
+
+### Auth (`core/src/auth` + `server/src/web_server/pair.rs`)
+
+Pairing-code gate for tunneled access. Browsers get a 6-digit code, the user sends `/pair <code>` in any connected IM, and a long-lived auth token (backed by the `va_owner` cookie) is issued for subsequent API calls. See [Authentication](Authentication).
 
 ## Plugin architecture
 
-### Plugin Channel SDK
+### Channel SDK
 
 The [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk) is an npm package that provides the foundation for building channel plugins. It handles:
 
 - ACP JSON-RPC communication over stdio
 - The `BlockRenderer` class for converting agent output into platform messages
 - Ordered message delivery via `sendChain`
-- Plugin lifecycle management (start, stop, health)
+- Plugin lifecycle (start, stop, health)
+- System-text extension notification (`channel/system_text`) for status updates
 
-Each channel plugin has its own GitHub repository under `jazzenchen/`.
+Each channel plugin lives in its own GitHub repository under `jazzenchen/`.
 
 ### BlockRenderer
 
-The `BlockRenderer` (from the SDK) groups contiguous runs of the same content variant (text, tool calls, thinking) into single platform messages. When flushing, each block is delivered through `sendChain` to guarantee ordering. This design lets plugins map agent output to the capabilities of each IM platform independently.
+The `BlockRenderer` groups contiguous runs of the same content variant (text, tool calls, thinking) into single platform messages. When flushing, each block is delivered through `sendChain` to guarantee ordering. This lets plugins map agent output to the capabilities of each IM platform (streaming edits, interactive cards, send-only) independently.
 
 ### ACP over stdio
 
-Plugins communicate with the Rust host using JSON-RPC 2.0 over standard I/O. This applies both to agent processes and to channel plugins. The protocol follows the ACP (Agent Client Protocol) specification.
+Plugins communicate with the Rust host using JSON-RPC 2.0 over standard I/O. This applies to agent processes and to channel plugins alike. The protocol follows the ACP specification.
 
 Plugins can query the host for agent capabilities via extension methods such as `ext_method("channel/list_agent_commands")`.
 
@@ -90,33 +110,41 @@ Plugins can query the host for agent capabilities via extension methods such as 
 
 ### Desktop (Tauri)
 
-The Tauri-based desktop app provides three tabs:
+Three tabs:
 
-- **Onboarding** -- first-run wizard for agents, channels, tunnel, and workspace setup
-- **Services** -- runtime monitoring of all running services (agents, channels, tunnel)
-- **Workspaces** -- manage workspace paths, set default workspace
+- **Onboarding** — first-run wizard for agents, channels, tunnel, workspace
+- **Services** — runtime monitoring of all running services (agents, channels, tunnel, preview)
+- **Workspaces** — manage workspace paths and set default
 
-The desktop app also provides system tray actions for quick access.
+A system tray icon exposes quick actions without opening the full window.
 
 ### Web dashboard
 
-Served at `http://127.0.0.1:12358`. Provides terminals, tmux sessions, and agent chat. The web UI is responsive and serves as the mobile interface as well.
+Served at `http://127.0.0.1:12358`. Provides:
+
+- **Web Terminal** — full shell in the browser, with mobile command pad and optional tmux integration
+- **Live Preview** — view of any preview URL the agent has opened
+- **Web Chat** — interactive chat with the active agent, with streaming output, thinking, and tool-use blocks
+
+When a tunnel is configured, the dashboard and its surfaces are reachable via the public tunnel URL, gated by the pairing-code auth layer.
 
 ### IM channels
 
-Channel plugins provide remote access to agents from Telegram, Feishu, Discord, WeChat, and WhatsApp (currently blocked by upstream bug). Each plugin adapts agent output to the capabilities of its platform (streaming edits, interactive cards, media, etc.).
+Channel plugins (Telegram, Feishu, Discord, Slack, WeChat, DingTalk, WeCom, QQ Bot) provide remote access to agents from messaging platforms. Each plugin adapts agent output to the capabilities of its platform (streaming edits, interactive cards, media, etc.).
 
 ## Data flow
 
 1. A user sends a message from any surface (web chat, IM channel, desktop).
 2. The message is routed to the ACP Hub, which identifies or creates an ACPPod for the target agent.
-3. The ACPPod calls `prompt()` on the agent's `StdioAcpProvider`, which forwards the request to the agent subprocess over stdio.
+3. The ACPPod calls `prompt()` on the agent's `StdioAcpProvider`, forwarding the request to the agent subprocess over stdio.
 4. The agent streams its response back. For IM channels, the `BlockRenderer` groups output into blocks and delivers them via `sendChain`.
-5. The response is relayed to the originating surface. For web clients, updates stream over WebSocket. For IM channels, messages are sent through the platform API.
+5. The response is relayed to the originating surface. Web clients receive updates over WebSocket; IM channels send through their platform APIs.
 
 ## Related pages
 
 - [Supported Agents](Supported-Agents)
 - [Product Surfaces](Product-Surfaces)
+- [Channel Plugins](Channel-Plugins)
 - [Operational Semantics](Operational-Semantics)
 - [Tunnel Configuration](Tunnel-Configuration)
+- [Authentication](Authentication)

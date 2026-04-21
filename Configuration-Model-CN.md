@@ -6,14 +6,14 @@
 ~/.vibearound/settings.json
 ```
 
-桌面应用的引导向导和设置界面会写入此文件。你也可以直接编辑。
+桌面端的引导向导与工作空间页签会写入该文件，你也可以直接编辑。
 
-## 完整参考
+## 完整示例
 
 ```json
 {
   "default_agent": "claude",
-  "enabled_agents": ["claude", "gemini", "opencode", "codex"],
+  "enabled_agents": ["claude", "codex", "cursor", "gemini", "kiro", "qwen-code", "opencode"],
   "workspaces": ["/path/to/project-a", "/path/to/project-b"],
   "default_workspace": "/path/to/project-a",
   "channels": {
@@ -33,10 +33,27 @@
       "bot_token": "...",
       "verbose": { "show_thinking": true, "show_tool_use": true }
     },
+    "slack": {
+      "bot_token": "...",
+      "app_token": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
     "weixin-openclaw-bridge": {
       "verbose": { "show_thinking": false, "show_tool_use": false }
     },
-    "whatsapp": {
+    "dingtalk": {
+      "app_key": "...",
+      "app_secret": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "wecom": {
+      "bot_id": "...",
+      "bot_secret": "...",
+      "verbose": { "show_thinking": true, "show_tool_use": true }
+    },
+    "qqbot": {
+      "app_id": "...",
+      "app_token": "...",
       "verbose": { "show_thinking": false, "show_tool_use": false }
     }
   },
@@ -58,76 +75,62 @@
 }
 ```
 
-## 各配置项
+## 字段说明
 
-### Agent
+### Agents
 
-| 字段 | 类型 | 默认值 | 描述 |
+| 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `default_agent` | string | `"claude"` | 创建新会话时使用的 Agent |
-| `enabled_agents` | string[] | `["claude"]` | 可供选择的 Agent 列表。有效值：`claude`、`gemini`、`opencode`、`codex` |
+| `default_agent` | string | `"claude"` | 新会话默认使用的 Agent |
+| `enabled_agents` | string[] | `["claude"]` | 可供选择的 Agent 列表。合法值：`claude`、`codex`、`cursor`、`gemini`、`kiro`、`qwen-code`、`opencode` |
 
-### 工作区
+### Workspaces
 
-工作区系统替代了旧的 `working_dir` 字段。工作区是 Agent 运行的项目文件夹。
-
-| 字段 | 类型 | 默认值 | 描述 |
+| 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `workspaces` | string[] | `[]` | 用户添加的项目文件夹路径 |
-| `default_workspace` | string | `""`（空） | 默认工作区的覆盖设置。为空时，运行时使用 `~/.vibearound/workspaces/<agent>-default/` |
+| `workspaces` | string[] | `[]` | 用户添加的项目目录路径 |
+| `default_workspace` | string | `""` | 默认工作空间的覆盖。为空时每个 Agent 使用 `~/.vibearound/workspaces/<agent-kind>-default/` |
 
-**工作区解析方式：**
+**工作空间解析：**
 
-1. 如果 `default_workspace` 已设置且非空，所有 Agent 使用该目录
-2. 如果 `default_workspace` 为空或不存在，每个 Agent 会获得自己的默认目录，位于 `~/.vibearound/workspaces/<agent-kind>-default/`
+1. 若 `default_workspace` 非空，所有 Agent 使用该路径。
+2. 否则每个 Agent 使用自己的默认目录：`~/.vibearound/workspaces/<agent-kind>-default/`。
 
-内置工作区目录（`~/.vibearound/workspaces/`）始终包含在可用工作区列表中，与用户添加的路径并存。
+内置工作空间目录（`~/.vibearound/workspaces/`）始终在可用列表中，和用户添加的路径共存。
 
-**桌面 UI**：桌面应用有一个工作区标签页（通过 UI 顶部的 "VibeAround | Workspaces" 切换），你可以在此添加项目文件夹、移除项目文件夹以及设置默认工作区。
+**桌面 UI**：通过顶部的 "VibeAround | Workspaces" 切换到工作空间页签，可以添加 / 删除路径和设置默认。
 
-**向后兼容**：如果旧的 `working_dir` 字段存在且新的 `workspaces` / `default_workspace` 字段不存在，`working_dir` 将被视为 `default_workspace`。
+**向后兼容**：若旧的 `working_dir` 字段存在且新的 `workspaces` / `default_workspace` 均缺失，`working_dir` 会被视为 `default_workspace`。
 
-**已知限制**：工作区设置通过桌面 UI 保存，但用于在运行时切换工作区的 `/workspaces` 聊天命令尚未实现。
+### Channels
 
-### Channel
+`channels` 对象是 plugin 名称到 plugin 配置的映射，初始化时会传给对应的 plugin。
 
-`channels` 对象是插件名称到插件专属配置的映射。每个条目在初始化时传递给对应的插件进程。
+各频道的具体配置见 [频道配置](Channel-Configuration-CN)。
 
-```json
-{
-  "channels": {
-    "<plugin-name>": {
-      "<plugin-specific-fields>": "...",
-      "verbose": {
-        "show_thinking": true,
-        "show_tool_use": true
-      }
-    }
-  }
-}
-```
-
-详见 [Channel 配置](Channel-Configuration) 了解各 Channel 的设置细节。
-
-| Channel 键名 | 必填字段 | 备注 |
+| 频道键 | 必填字段 | 说明 |
 |---|---|---|
-| `ws` | （无） | Web 仪表盘的内置 WebSocket Channel |
-| `telegram` | `bot_token` | BotFather token |
+| `ws` | （无） | Web Chat 使用的内置 WebSocket 频道 |
+| `telegram` | `bot_token` | BotFather 颁发的 Token |
 | `feishu` | `app_id`、`app_secret` | 飞书开放平台凭证 |
-| `discord` | `bot_token` | Discord Developer Portal token |
-| `weixin-openclaw-bridge` | （无） | 运行时通过二维码认证 |
-| `whatsapp` | （无） | 运行时通过配对码认证；目前不可用 |
+| `discord` | `bot_token` | Discord Developer Portal 颁发的 Token |
+| `slack` | `bot_token`、`app_token` | Bot Token + App-Level Token（Socket Mode） |
+| `weixin-openclaw-bridge` | （无） | 运行时二维码鉴权 |
+| `dingtalk` | `app_key`、`app_secret` | 开启 Stream 模式的钉钉应用 |
+| `wecom` | `bot_id`、`bot_secret` | 企业微信自建机器人 |
+| `qqbot` | `app_id`、`app_token` | QQ 开放平台凭证 |
+| `whatsapp` | （无） | 运行时配对码鉴权；当前不可用 |
 
-**Verbose 选项**（所有 Channel 均可使用）：
+**Verbose 选项**（所有频道通用）：
 
-| 字段 | 类型 | 默认值 | 描述 |
+| 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `verbose.show_thinking` | boolean | `false` | 在 Channel 输出中显示 Agent 思考区块 |
-| `verbose.show_tool_use` | boolean | `false` | 在 Channel 输出中显示工具使用区块 |
+| `verbose.show_thinking` | boolean | `false` | 在频道输出中显示 Agent thinking 块 |
+| `verbose.show_tool_use` | boolean | `false` | 在频道输出中显示 tool-use 块 |
 
-### 隧道
+### Tunnel
 
-隧道配置项控制 Web 仪表盘如何暴露到互联网。
+Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露到公网。
 
 ```json
 {
@@ -137,65 +140,73 @@
 }
 ```
 
-| 字段 | 类型 | 默认值 | 描述 |
+| 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `tunnel.provider` | string | `"localtunnel"` | 隧道提供商。有效值：`localtunnel`、`ngrok`、`cloudflare`、`none` |
+| `tunnel.provider` | string | `"none"` | 隧道后端。合法值：`none`、`localtunnel`、`ngrok`、`cloudflare` |
 
-将 `provider` 设为 `"none"` 将完全禁用隧道。不会启动任何隧道进程，仪表盘仅在 localhost 上可访问。
+设置 `provider` 为 `"none"` 表示完全禁用隧道，不会启动隧道进程，Web 入口仅本地可达。
 
-**Ngrok 设置**（在 `tunnel.ngrok` 下）：
+**Ngrok 设置**（`tunnel.ngrok`）：
 
-| 字段 | 类型 | 描述 |
+| 字段 | 类型 | 说明 |
 |---|---|---|
-| `auth_token` | string | 来自 ngrok 仪表盘的 Ngrok 认证令牌 |
+| `auth_token` | string | ngrok 控制台颁发的 Auth Token |
 | `domain` | string | 自定义 ngrok 域名（可选） |
 
-**Cloudflare 设置**（在 `tunnel.cloudflare` 下）：
+**Cloudflare 设置**（`tunnel.cloudflare`）：
 
-| 字段 | 类型 | 描述 |
+| 字段 | 类型 | 说明 |
 |---|---|---|
-| `tunnel_token` | string | Cloudflare Tunnel 令牌 |
-| `hostname` | string | 隧道的自定义主机名 |
+| `tunnel_token` | string | Cloudflare Tunnel Token |
+| `hostname` | string | Tunnel 自定义域名 |
 
-**Localtunnel**：无需额外配置。运行时会自动启动 `npx localtunnel --port 12358`。引导 UI 中包含 Local Tunnel 选项以便于设置。
+**Localtunnel**：无需额外配置，Runtime 会自动启动 `npx localtunnel --port 12358`。
 
-详见 [隧道配置](Tunnel-Configuration) 了解各提供商的详细设置指南。
+各后端的详细配置见 [隧道配置](Tunnel-Configuration-CN)。
 
 ### Tmux
 
-| 字段 | 类型 | 默认值 | 描述 |
+| 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `tmux.detach_others` | boolean | `true` | 创建新会话时断开其他 tmux 客户端 |
+| `tmux.detach_others` | boolean | `true` | 新会话创建时 detach 其他 tmux 客户端 |
 
 ### 其他
 
-| 字段 | 类型 | 默认值 | 描述 |
+| 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `preview_base_url` | string | `""` | 覆盖预览/静态文件服务的基础 URL |
+| `preview_base_url` | string | `""` | Runtime 在生成可分享的 Preview / Web Terminal URL 时的 base URL 覆盖。留空则自动使用隧道地址。 |
 
-## 文件位置
+## Auth 数据
 
-设置文件和所有运行时数据位于 VibeAround 数据目录下：
+保护隧道访问的认证状态不在 `settings.json` 中。相关状态保存在 `~/.vibearound/auth/` 下，由配对码流程管理，详见 [认证与访问控制](Authentication-CN)。
+
+## 目录结构
 
 ```
 ~/.vibearound/
-  settings.json          # 主配置文件
-  workspaces/            # 内置工作区目录
-    claude-default/      # 各 Agent 的默认工作区
+  settings.json          # 主配置
+  auth/                  # 配对码 + owner token 数据
+  workspaces/            # 内置工作空间目录
+    claude-default/      # 每个 Agent 的默认工作空间
     gemini-default/
     ...
-  plugins/               # Channel 插件二进制文件
+  plugins/               # 频道插件二进制
     telegram/
     feishu/
     discord/
+    slack/
     weixin-openclaw-bridge/
+    dingtalk/
+    wecom/
+    qqbot/
     whatsapp/
 ```
 
 ## 相关页面
 
-- [Channel 配置](Channel-Configuration)
-- [Channel 插件](Channel-Plugins)
-- [隧道配置](Tunnel-Configuration)
-- [支持的 Agent](Supported-Agents)
-- [常见问题与故障排除](FAQ-and-Troubleshooting)
+- [频道配置](Channel-Configuration-CN)
+- [频道插件](Channel-Plugins-CN)
+- [隧道配置](Tunnel-Configuration-CN)
+- [认证与访问控制](Authentication-CN)
+- [支持的 Agent](Supported-Agents-CN)
+- [FAQ 和故障排除](FAQ-and-Troubleshooting-CN)

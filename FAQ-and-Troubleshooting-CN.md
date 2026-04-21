@@ -2,153 +2,165 @@
 
 ## 常见问题
 
-### 插件未找到 / Channel 启动失败
+### 插件未找到 / 频道启动失败
 
-**症状**：Channel 已在 settings.json 中配置，但插件未启动，或出现文件缺失的错误。
+**现象**：`settings.json` 中已配置频道，但插件未启动或报错找不到文件。
 
-**原因**：Channel 插件路径是硬编码的。运行时期望构建好的插件位于 `~/.vibearound/plugins/<channel-name>/dist/main.js`。
+**原因**：Runtime 期望插件入口位于 `src/plugins/<channel>/dist/main.js`（内置）或 `~/.vibearound/plugins/<channel>/dist/main.js`（用户安装）。
 
-**解决方法**：
-1. 确认插件目录存在：`ls ~/.vibearound/plugins/<channel-name>/dist/main.js`
-2. 如果缺失，从源码构建插件：
+**修复**：
+
+1. 确认以上入口是否存在：`ls ~/.vibearound/plugins/<channel>/dist/main.js`
+2. 若缺失且是内置插件，重新执行主 prebuild 或在插件目录构建：
    ```bash
-   cd src/plugins/<channel-name>
+   cd src/plugins/<channel>
    bun install
    bun run build
    ```
-3. 将构建好的插件复制或软链接到预期路径
-4. 重启 VibeAround
+3. 若是引导安装的插件缺失，重新运行引导向导 — 其中的安装步骤会从 npm 拉取。
+4. 重启 VibeAround。
 
-### 端口已被占用（12358）
+### 12358 端口被占用
 
-**症状**：VibeAround 启动失败，报错端口 12358 已被占用。
+**现象**：VibeAround 启动时报 12358 端口被占用。
 
-**原因**：另一个 VibeAround 实例已在运行，或有其他进程占用了该端口。
+**原因**：已有 VibeAround 实例在运行，或其他进程占用了该端口。
 
-**解决方法**：
-1. VibeAround 有重复实例检测功能，如果已有实例在运行应该会自动退出。如果没有，检查残留进程：
+**修复**：
+
+1. VibeAround 有重复实例检测，正常会自动退出；如果没退出，查找残留进程：
    ```bash
    lsof -i :12358
    ```
-2. 终止占用端口的进程：
+2. 结束该进程：
    ```bash
    kill <PID>
    ```
-3. 重启 VibeAround
+3. 重新启动 VibeAround。
+
+### Web Terminal / 预览 URL 每次都要求配对码
+
+**现象**：打开隧道 URL 时总是进入配对页。
+
+**原因**：`va_owner` cookie 被清掉了 — 最常见是因为你在本地 URL（`127.0.0.1:12358`）和隧道 URL 之间切换，或浏览器主动清了站点数据。
+
+**修复**：每个 origin（本地 vs 隧道）都需单独配对一次。确认浏览器未被扩展或隐私模式清空 cookie。详见 [认证与访问控制](Authentication-CN)。
+
+### `/pair <code>` 没能授权浏览器
+
+1. `/pair` 是否在配对码显示后 1 分钟内发出？配对码有时效。
+2. IM 中是否看到确认回复？若没有，命令根本没到 Runtime — 检查频道是否连通。
+3. 使用的是最新的配对码吗？刷新浏览器会生成新码，只有最新的一条有效。
+
+### Agent 切换后上下文没有保留
+
+**这是预期行为**。`/switch` 会启动全新的 Agent 桥接，不会在异构 CLI 之间翻译对话历史。如需连续性，使用 `/handover` / `/pickup` 把 **同一个** Agent 会话迁移到另一入口。
 
 ### WhatsApp 配对无法完成
 
-**症状**：WhatsApp 插件启动并显示了配对码，但设备关联始终无法完成。
+**现象**：WhatsApp 插件启动并显示配对码，但设备绑定一直不完成。
 
-**原因**：这是 Baileys v7 的已知上游问题。当前版本中设备关联协议存在缺陷。
+**原因**：Baileys v7 上游 Bug。
 
-**状态**：跟踪于 [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)。VibeAround 插件代码已完成，上游修复后即可正常工作。目前没有替代方案。
+**状态**：跟踪于 [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)。暂无 workaround，插件代码已就绪等待上游修复。
 
-### 隧道 URL 任何人都可以访问
+### Agent 找不到或不工作
 
-**症状**：任何拥有隧道 URL 的人都可以访问你的 VibeAround 仪表盘。
+**现象**：`enabled_agents` 中列出了某 Agent，但选中后无法使用。
 
-**原因**：隧道暴露的仪表盘没有认证层。这是一个已知限制。
+**修复**：
 
-**替代方案**：
-- 使用 Cloudflare Tunnel 配合 Cloudflare Access 在 Cloudflare 层添加认证
-- 避免公开分享你的隧道 URL
-- 如果只需要本地访问，在 settings.json 中将隧道提供商设为 `"none"`：
-  ```json
-  {
-    "tunnel": {
-      "provider": "none"
-    }
-  }
-  ```
-
-### Agent 未找到或无法工作
-
-**症状**：Agent 已列在 `enabled_agents` 中，但选择后无法工作。
-
-**解决方法**：
-1. 确认 Agent CLI 已安装并在 PATH 中可用：
-   - Claude Code：`claude --version`
-   - Gemini CLI：`gemini --version`
-   - OpenCode：`opencode --version`
-   - Codex：`codex --version`
-2. 检查 Agent 是否包含在 settings.json 的 `enabled_agents` 中
-3. 尝试切换到该 Agent 并检查终端输出的错误信息
+1. 确认该 Agent 的 CLI 可用或可自动安装：
+   - npm 分发（Claude Code、Codex、Kiro、Qwen Code）：首次使用自动 `npm install`
+   - 原生（Gemini CLI、Cursor CLI、OpenCode）：按厂商官方指引安装
+2. 检查 `enabled_agents` 中的键是否正确（`claude`、`codex`、`cursor`、`gemini`、`kiro`、`qwen-code`、`opencode`）
+3. 尝试切换到该 Agent，查看 Services 页签或终端日志中的错误
 
 ### 重启后会话丢失
 
-**症状**：重启 VibeAround 后所有 Agent 对话都消失了。
+**现象**：VibeAround 重启后所有 Agent 对话消失。
 
-**原因**：会话持久化尚未实现。Agent 会话保存在内存中，进程退出时会丢失。
+**原因**：会话持久化尚未实现，Agent 会话在内存中，进程退出即丢失。
 
-**状态**：这是一个已知限制。会话持久化计划在未来版本中实现。
+**状态**：已知限制，持久化在规划中。
 
-### 配置更改未生效
+**临时办法**：主动重启前先 `/handover` 拿到 pickup code，重启后 `/pickup <code>` 恢复。
 
-**症状**：你修改了 settings.json，但运行中的系统没有反映更改。
+### 配置更改没生效
 
-**解决方法**：
-- 大多数配置更改需要重启 VibeAround
-- 问问自己：更改影响的是运行时启动项（Agent、Channel、隧道）还是会话级别的设置？
-- Channel 的更改始终需要重启，因为插件是在启动时生成的
-- 桌面应用的设置 UI 会立即写入更改，但运行时可能需要重启才能生效
+**现象**：改了 `settings.json`，Runtime 仍按旧行为运行。
 
-### Web 聊天连接正常但 Agent 行为异常
+**修复**：
+
+- 大多数配置更改需要重启。
+- 频道变更一定需要重启，因为插件在启动时被拉起。
+- 隧道变更可在 Services 页签重应用，无需完整重启。
+- 桌面端设置 UI 写盘是即时的，但 Runtime 需要重新加载。
+
+### Web 聊天连上了，但 Agent 行为不对
 
 检查：
-- 问题是关于全局默认 Agent 还是当前会话的活跃 Agent？
-- 是否通过命令或选择器为该会话切换了 Agent？
-- 目标 Agent 是否在配置中已启用？
 
-注意：
-- 更改默认 Agent 影响的是未来新会话的初始化
-- 切换活跃 Agent 只影响当前会话
+- 问题是在全局默认 Agent 上还是当前会话的活跃 Agent 上？
+- 该会话是否通过 `/switch` 或选择器切换过 Agent？
+- 目标 Agent 是否在配置中启用？
 
-### Discord 机器人不响应
+记住：
 
-**解决方法**：
-1. 确认机器人已被邀请到服务器且拥有正确权限（发送消息、读取消息历史、嵌入链接）
-2. 确认在 Discord Developer Portal 的应用 Bot 设置中已启用 **Message Content Intent**
-3. 机器人仅在被 **@提及** 时才会回复——不会回复所有消息
-4. 检查 settings.json 中的 bot token 是否正确且未被重置
+- 修改 `default_agent` 只影响后续新会话。
+- `/switch` 只影响当前会话。
 
-### 飞书机器人无法接收消息
+### Discord Bot 不响应
 
-**解决方法**：
-1. 确认已在飞书开放平台配置了事件订阅
-2. 检查 App ID 和 App Secret 与 settings.json 中的是否一致
-3. 确保机器人已被添加到相关群组或已启用单聊
-4. 确认事件回调 URL 可达（你可能需要隧道）
+1. 确认 Bot 已被邀请到服务器并带有正确权限（`Send Messages`、`Read Message History`、`Embed Links`）。
+2. 确认 Discord Developer Portal 中 **Message Content Intent** 已开启。
+3. Bot 仅在被 **@ 提及** 时响应，不对所有消息响应。
+4. 确认 `settings.json` 中的 Bot Token 正确且未被重置。
 
-### 通过聊天切换工作区
+### 飞书 Bot 收不到消息
 
-**症状**：你想在聊天界面中切换工作区。
+1. 确认飞书开放平台的事件订阅已配置。
+2. 确认 App ID 与 App Secret 与 `settings.json` 一致。
+3. 确认 Bot 已加入目标群或私聊已启用。
+4. 确认事件回调 URL 可达（可能需要隧道）。
 
-**状态**：`/workspaces` 聊天命令尚未实现。工作区可以通过桌面应用的工作区标签页（通过 UI 顶部的 "VibeAround | Workspaces" 切换）或直接编辑 settings.json 来管理。
+### Slack Bot 不响应
 
-### 斜杠命令不工作
+1. 确认 Slack 应用启用了 Socket Mode。
+2. 确认 `settings.json` 中同时有 App Token（`xapp-`）和 Bot Token（`xoxb-`）。
+3. Slack 会拦截 `/`，请使用 `/va` 或 `/vibearound` 作为命令前缀。
+4. 确认 `/va` 已在 Slack 应用后台注册为斜杠命令。
 
-**症状**：你输入了斜杠命令但未被识别。
+### 从聊天界面切换工作空间
 
-**状态**：斜杠命令支持有限。目前仅实现了 `/help`。更多斜杠命令已在规划中。
+**现象**：希望从聊天中切工作空间。
 
-## 已知限制汇总
+**状态**：`/workspaces` 聊天命令尚未实现。请通过桌面端的工作空间页签管理，或直接编辑 `settings.json`。
+
+### 斜杠命令没反应
+
+1. 该命令是 [系统命令](Operational-Semantics-CN#斜杠命令) 还是 `/agent <command>`？
+2. 在 Slack 中是否使用了 `/va` 或 `/vibearound` 前缀？
+3. Agent 原生命令需要通过 `available_commands_update` 发现 — 若 Agent 还没上报过，可以先执行 `/help`。
+
+## 已知限制总览
 
 | 限制 | 详情 |
 |---|---|
-| WhatsApp 不可用 | Baileys v7 设备关联的上游 bug |
-| 隧道无认证 | 仪表盘暴露时没有认证保护 |
-| 插件路径硬编码 | 无动态插件发现或安装机制 |
-| 无预构建二进制文件 | 必须从源码构建 |
-| 无工作区切换命令 | 仅桌面 UI 支持；`/workspaces` 未实现 |
-| 无会话持久化 | 重启后会话丢失 |
-| 斜杠命令有限 | 仅支持 `/help` |
+| WhatsApp 被上游阻塞 | Baileys v7 设备配对 Bug |
+| 预编译版本仅 macOS | Linux / Windows 需从源码构建，欢迎贡献 CI |
+| 会话不持久化 | VibeAround 重启后丢失 |
+| 切换 Agent 会重置上下文 | 有意为之，若需连续性使用 `/handover` |
+| `/workspaces` 命令 | 尚未实现，仅桌面 UI 可用 |
+| 单 Token 撤销 | 尚未实现，可通过清空 `~/.vibearound/auth/` 全量撤销 |
 
 ## 相关页面
 
-- [Channel 插件](Channel-Plugins)
-- [Channel 配置](Channel-Configuration)
-- [配置模型](Configuration-Model)
-- [隧道配置](Tunnel-Configuration)
-- [架构](Architecture)
-- [支持的 Agent](Supported-Agents)
+- [安装指南](Setup-Guide-CN)
+- [频道插件](Channel-Plugins-CN)
+- [频道配置](Channel-Configuration-CN)
+- [配置模型](Configuration-Model-CN)
+- [隧道配置](Tunnel-Configuration-CN)
+- [认证与访问控制](Authentication-CN)
+- [架构说明](Architecture-CN)
+- [支持的 Agent](Supported-Agents-CN)

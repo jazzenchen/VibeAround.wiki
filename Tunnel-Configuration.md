@@ -1,25 +1,29 @@
 # Tunnel Configuration
 
-A tunnel exposes the local web dashboard to a public URL. This is useful when you want to:
+A tunnel exposes VibeAround's web surfaces (Web Terminal, Live Preview, web dashboard) to a public URL. This is what makes "vibe coding anywhere" real — without a tunnel, your phone can't reach the localhost dev server you just spun up.
 
-- Access the dashboard from outside the local network
-- Open the dashboard from mobile devices without direct LAN access
-- Use a stable public entry for remote workflows
+Tunnel settings don't change session or agent semantics. They're an access layer for the web surfaces.
 
-## Runtime role of a tunnel
+## What a tunnel gives you
 
-A tunnel is not a separate product surface. It is an access layer for the web dashboard. Tunnel settings affect how the dashboard becomes reachable remotely. They do not change the session model or agent semantics underneath.
+When a tunnel is configured and connected, the following become reachable through the public URL:
+
+- **Web Terminal** — full shell from any browser
+- **Live Preview** — dev servers and rendered Markdown/HTML shared through short-lived URLs
+- **Web Chat** — the built-in agent chat surface
+
+Public URLs are protected by the pairing-code auth layer — anyone with the URL still needs the one-time code to unlock the browser. See [Authentication](Authentication) for details.
 
 ## Supported providers
 
-| Provider | Key |
-|---|---|
-| None (disabled) | `"none"` |
-| Localtunnel | `"localtunnel"` |
-| Ngrok | `"ngrok"` |
-| Cloudflare Tunnel | `"cloudflare"` |
+| Provider | Key | Best for |
+|---|---|---|
+| None (disabled) | `"none"` | Local-only use, trusted LAN |
+| Localtunnel | `"localtunnel"` | Quick testing, no account |
+| Ngrok | `"ngrok"` | Managed, stable, token-based |
+| Cloudflare Tunnel | `"cloudflare"` | Long-running, custom domain, always-on |
 
-## Provider selection
+## Selecting a provider
 
 Set `tunnel.provider` in `~/.vibearound/settings.json`:
 
@@ -31,11 +35,9 @@ Set `tunnel.provider` in `~/.vibearound/settings.json`:
 }
 ```
 
-You can also select the provider during onboarding in the desktop app.
+You can also pick the provider in the desktop onboarding flow or switch from the Services tab.
 
 ## None (disabled)
-
-Setting the provider to `"none"` disables tunneling entirely. The web dashboard is only accessible on `localhost:12358`.
 
 ```json
 {
@@ -45,19 +47,9 @@ Setting the provider to `"none"` disables tunneling entirely. The web dashboard 
 }
 ```
 
-Use this when you only need local access or are on a trusted LAN.
+No tunnel process is spawned. Web surfaces are only reachable on `http://127.0.0.1:12358`. Use this on a trusted LAN or when you only use IM channels for remote access.
 
 ## Localtunnel
-
-Localtunnel is the lightest way to get a public URL quickly.
-
-### Characteristics
-
-- Minimal setup, no account required
-- URL changes across restarts
-- May require an access password step depending on service behavior
-
-### Configuration
 
 ```json
 {
@@ -67,48 +59,31 @@ Localtunnel is the lightest way to get a public URL quickly.
 }
 ```
 
-### Best fit
+- No account or token required
+- URL changes across restarts
+- Localtunnel may surface an access-password interstitial — enter the public IP shown on the localtunnel landing page
 
-Use Localtunnel for quick testing and temporary sharing with the lowest setup cost.
+The runtime spawns `npx localtunnel --port 12358` for you.
 
 ## Ngrok
-
-Ngrok is suitable when you want a more stable remote entry and already use the ngrok ecosystem.
-
-### Characteristics
-
-- Good stability
-- Token-based setup
-- Can support fixed domains depending on your ngrok plan
-
-### Configuration
 
 ```json
 {
   "tunnel": {
     "provider": "ngrok",
     "ngrok": {
-      "auth_token": "YOUR_NGROK_AUTH_TOKEN"
+      "auth_token": "YOUR_NGROK_AUTH_TOKEN",
+      "domain": "your-subdomain.ngrok-free.app"
     }
   }
 }
 ```
 
-### Best fit
-
-Use Ngrok for a convenient managed tunnel with better stability than Localtunnel and an easier path to a repeatable public entry.
+- Good stability, token-based
+- Custom / fixed domains depending on your ngrok plan
+- `domain` is optional — omit for a random ngrok-assigned URL
 
 ## Cloudflare Tunnel
-
-Cloudflare Tunnel is suitable for long-running setups and custom domains.
-
-### Characteristics
-
-- Stable public hostname
-- No password interstitial in the normal case
-- Good fit for always-on setups
-
-### Configuration
 
 ```json
 {
@@ -122,32 +97,41 @@ Cloudflare Tunnel is suitable for long-running setups and custom domains.
 }
 ```
 
-### Best fit
+- Stable public hostname under your own domain
+- No password interstitial
+- Good fit for always-on setups
 
-Use Cloudflare Tunnel for a stable, domain-oriented setup with long-running or always-on access.
+Create the tunnel in the Cloudflare Zero Trust dashboard, copy the tunnel token, and point a DNS record at it.
 
-## Known issue: no authentication layer
+## How tunneled URLs are built
 
-Tunnel-exposed dashboards currently have no authentication layer. Anyone with the public URL can access the dashboard. Be cautious when exposing your dashboard via a tunnel, especially on untrusted networks.
+When the runtime hands out a URL (for Web Terminal, Live Preview, etc.), the base comes from:
+
+1. `preview_base_url` in `settings.json` if set, otherwise
+2. The active tunnel's public URL, otherwise
+3. `http://127.0.0.1:12358` (local)
+
+You only need to set `preview_base_url` when you want the runtime to generate URLs through a specific external hostname — for example, when fronting VibeAround with your own reverse proxy.
 
 ## Operational guidance
 
-When choosing a provider:
+Choosing a provider:
 
-- Use "None" if you only need local access
-- Use Localtunnel for quick testing
-- Use Ngrok for convenient managed setup
-- Use Cloudflare Tunnel for a stable domain-oriented setup
+- **Trusted LAN only** → `"none"`
+- **Quick share, don't care about URL stability** → `"localtunnel"`
+- **Convenience + stability** → `"ngrok"` (with an auth token)
+- **Long-running, custom domain** → `"cloudflare"`
 
-When debugging tunnel issues:
+Debugging tunnel issues:
 
-- Is this a provider configuration problem or a dashboard/runtime problem?
-- Are the provider-specific required fields present in `settings.json`?
-- Is the expected public URL temporary or stable?
+- Is this a provider-configuration problem or a dashboard/runtime problem?
+- Are provider-specific required fields present in `settings.json`?
+- Is the expected public URL temporary or stable for the chosen provider?
 - Does the current provider match the intended usage pattern?
 
 ## Related pages
 
 - [Setup Guide](Setup-Guide)
 - [Configuration Model](Configuration-Model)
+- [Authentication](Authentication)
 - [FAQ and Troubleshooting](FAQ-and-Troubleshooting)

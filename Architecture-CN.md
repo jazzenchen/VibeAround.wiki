@@ -4,119 +4,147 @@
 
 ```
 ┌─────────────┐  ┌─────────────┐  ┌─────────────┐
-│  Desktop    │  │    Web      │  │  IM Channel │
-│  (Tauri)    │  │  Dashboard  │  │  Plugins    │
+│  桌面端     │  │    Web      │  │   IM 频道   │
+│  (Tauri)    │  │  控制台     │  │   插件      │
 └──────┬──────┘  └──────┬──────┘  └──────┬──────┘
        │                │                │
        └────────────────┼────────────────┘
                         │
-              ┌─────────┴─────────┐
-              │   Rust Runtime    │
-              │  ┌─────────────┐  │
-              │  │  ACP Hub    │  │   ← routes prompts to agents
-              │  │  (per-route │  │
-              │  │   ACPPod)   │  │
-              │  └──────┬──────┘  │
-              │         │         │
-              │  ┌──────┴──────┐  │
-              │  │Agent Factory│  │   ← spawns Claude/Gemini/Codex/OpenCode
-              │  └─────────────┘  │
-              │                   │
-              │  ┌─────────────┐  │
-              │  │ PTY Manager │  │   ← terminal sessions + tmux
-              │  └─────────────┘  │
-              │                   │
-              │  ┌─────────────┐  │
-              │  │   Tunnels   │  │   ← None / Localtunnel / Ngrok / Cloudflare
-              │  └─────────────┘  │
-              └───────────────────┘
+      ┌─────────────────┴───────────────────┐
+      │           Rust Runtime              │
+      │                                     │
+      │  ┌─────────────┐  ┌──────────────┐  │
+      │  │  ACP Hub    │  │  会话层      │  │
+      │  │ (per-route  │  │ (sessions,   │  │
+      │  │   ACPPod)   │  │  handover)   │  │
+      │  └──────┬──────┘  └──────────────┘  │
+      │         │                           │
+      │  ┌──────┴──────┐  ┌──────────────┐  │
+      │  │  Agent 层   │  │  频道层      │  │
+      │  │ (factory,   │  │ (SDK 插件，  │  │
+      │  │  skills)    │  │  走 stdio)   │  │
+      │  └─────────────┘  └──────────────┘  │
+      │                                     │
+      │  ┌─────────────┐  ┌──────────────┐  │
+      │  │     PTY     │  │  预览层      │  │
+      │  │ (terminal,  │  │ (dev server  │  │
+      │  │   tmux)     │  │  代理)       │  │
+      │  └─────────────┘  └──────────────┘  │
+      │                                     │
+      │  ┌─────────────┐  ┌──────────────┐  │
+      │  │  Tunnels    │  │   Auth       │  │
+      │  │ (ngrok, lt, │  │ (配对码)     │  │
+      │  │ cloudflare) │  │              │  │
+      │  └─────────────┘  └──────────────┘  │
+      └─────────────────────────────────────┘
 ```
 
-三个界面（桌面端、Web 端、IM 端）均连接到同一个 Rust 运行时。运行时是 Agent 会话、工作区状态和配置的唯一数据源。
+桌面端、Web、IM 三种入口都连到同一个 Rust Runtime。Runtime 是 Agent 会话、工作空间状态与配置的唯一真实来源。
 
-## 核心组件
+## 核心模块
 
-### ACP Hub
+### ACP Hub（`core/src/lib.rs` + routing）
 
-中心化的 prompt 路由器。每个 Agent 路由由一个 **ACPPod** 表示，其中保存了每个 Agent 的状态，包括已生成的进程句柄、会话信息，以及缓存的 `available_commands_update` 命令列表。
+中央 Prompt 路由器。每个 Agent 路由由一个 **ACPPod** 表示，持有该 Agent 的状态：子进程句柄、会话信息、缓存的 `available_commands_update` 列表。
 
-`prompt()` 调用按照 ACP 规范是阻塞的。来自不同界面的并发聊天通过 `spawn_local` 进行多路复用，因此一个阻塞的 prompt 不会阻止其他会话的执行。
+`prompt()` 按 ACP 规范是阻塞调用。不同入口的并发 Prompt 通过 `spawn_local` 多路复用，因此单个阻塞 Prompt 不会阻塞其他会话。
 
-### Agent Factory
+### Agent 层（`core/src/agent`）
 
-负责生成 Agent 进程。所有四种 Agent（Claude Code、Gemini CLI、OpenCode、Codex）均通过 `StdioAcpProvider` 启动，该 Provider 通过 stdio 上的 ACP（JSON-RPC 2.0）协议进行通信。Factory 为每种 Agent 类型解析正确的 CLI 命令，并在已解析的工作区目录中启动子进程。
+负责启动 Agent 进程的工厂模块。所有支持的 Agent（Claude Code、Gemini CLI、Codex CLI、Cursor CLI、Kiro CLI、Qwen Code、OpenCode）都通过 `StdioAcpProvider` 启动，经由 stdio 上的 ACP（JSON-RPC 2.0）通信。同时负责 Agent 级别的 Skill 与 MCP 注入（详见 [支持的 Agent](Supported-Agents-CN)）。
 
-### Channel Manager
+### 会话层（`core/src/conversations`）
 
-负责发现和启动 Channel 插件。插件从以下两个位置加载：
+管理会话生命周期、斜杠命令分发，以及 handover / pickup 机制。系统命令（`/new`、`/switch`、`/handover`、`/pickup`、`/profile`、`/close`、`/agent`）都由此模块处理。
 
-1. `src/plugins/<name>/`（内置插件）
-2. `~/.vibearound/plugins/<name>/`（用户安装的插件）
+### 频道层（`core/src/channels`）
 
-每个插件是一个通过 ACP stdio 与宿主通信的 Node.js 进程。Channel Manager 会启动在 `settings.json` 中已配置的 Channel 对应的插件，并管理其生命周期。
+发现并启动 IM 频道插件。插件从两个位置加载：
 
-### PTY Manager
+1. `src/plugins/<name>/`（内置）
+2. `~/.vibearound/plugins/<name>/`（用户安装或引导安装）
 
-为 Web 仪表盘管理终端会话和类似 tmux 的多路复用功能。提供 Web UI 所展示的终端和会话基础设施。
+每个插件是一个 Node.js 子进程，通过 stdio 上的 ACP 与宿主通信。模块处理插件生命周期、传输（`transport_stdio`、`transport_websocket`），以及基于 `BlockRenderer` 的 Prompt / 系统文本路由。
 
-### Tunnels
+### PTY（`core/src/pty`）
 
-可选的访问层，用于将 Web 仪表盘暴露到公网 URL。支持四种模式：None（禁用）、Localtunnel、Ngrok 和 Cloudflare Tunnel。隧道不会改变 Agent 或会话的语义——它只影响仪表盘的访问方式。
+提供浏览器可访问的终端会话，可选搭配 tmux。Web Terminal 即由此暴露。
+
+### 预览层（`core/src/previews`）
+
+为开发服务器与渲染后的 Markdown/HTML 提供短时效 URL。Agent 通过 MCP 端点触发预览，Runtime 将流量代理并下发可分享的链接。
+
+### Tunnels（`core/src/tunnels`）
+
+可插拔的出站隧道层，把 Web 控制台、Web Terminal 与 Preview URL 从 localhost 暴露出去。后端：None、Localtunnel、Ngrok、Cloudflare Tunnel。
+
+### Auth（`core/src/auth` + `server/src/web_server/pair.rs`）
+
+保护隧道访问的配对码门控。浏览器拿到 6 位配对码后，用户在任意已连接的 IM 发送 `/pair <code>` 即可授权，之后通过长期 auth token（由 `va_owner` cookie 承载）访问 API。详见 [认证与访问控制](Authentication-CN)。
 
 ## 插件架构
 
-### Plugin Channel SDK
+### Channel SDK
 
-[@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk) 是一个 npm 包，为构建 Channel 插件提供基础框架。它负责：
+[@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk) 是构建频道插件的基础 npm 包，提供：
 
-- 通过 stdio 的 ACP JSON-RPC 通信
-- `BlockRenderer` 类，用于将 Agent 输出转换为平台消息
-- 通过 `sendChain` 保证有序消息投递
-- 插件生命周期管理（启动、停止、健康检查）
+- stdio 上的 ACP JSON-RPC 通信
+- 将 Agent 输出转成平台消息的 `BlockRenderer`
+- 通过 `sendChain` 保证消息有序
+- 插件生命周期（启动、停止、健康检查）
+- 扩展通知 `channel/system_text`（用于状态消息）
 
-每个 Channel 插件在 `jazzenchen/` 下都有自己的 GitHub 仓库。
+每个频道插件都有自己独立的 GitHub 仓库，位于 `jazzenchen/` 下。
 
 ### BlockRenderer
 
-`BlockRenderer`（来自 SDK）将连续的相同内容类型（文本、工具调用、思考过程）分组为单条平台消息。刷新时，每个区块通过 `sendChain` 投递以保证顺序。这种设计使插件能够独立地将 Agent 输出映射到各 IM 平台的能力。
+`BlockRenderer` 把连续同类型的内容（文本、工具调用、thinking）聚合成平台上的单条消息。刷新时通过 `sendChain` 保证顺序。这让插件可以独立地把 Agent 输出映射到各平台能力（流式编辑、交互卡片、仅发送等）。
 
-### ACP over stdio
+### stdio 上的 ACP
 
-插件使用 JSON-RPC 2.0 通过标准 I/O 与 Rust 宿主通信。这同时适用于 Agent 进程和 Channel 插件。该协议遵循 ACP（Agent Client Protocol）规范。
+插件与 Rust 宿主之间使用 JSON-RPC 2.0 over stdio。Agent 进程和频道插件都遵循这一协议，符合 ACP 规范。
 
-插件可以通过扩展方法查询宿主的 Agent 能力，例如 `ext_method("channel/list_agent_commands")`。
+插件可通过 `ext_method("channel/list_agent_commands")` 等扩展方法向宿主查询 Agent 能力。
 
-## 界面
+## 入口
 
 ### 桌面端（Tauri）
 
-基于 Tauri 的桌面应用提供三个标签页：
+三个页签：
 
-- **引导页** -- 首次运行的设置向导，用于配置 Agent、Channel、隧道和工作区
-- **服务页** -- 运行时监控所有正在运行的服务（Agent、Channel、隧道）
-- **工作区页** -- 管理工作区路径、设置默认工作区
+- **引导** — 首次启动向导：Agent、频道、隧道、工作空间
+- **Services** — 所有运行服务（Agent、频道、隧道、预览）的监控
+- **工作空间** — 工作空间路径管理与默认设置
 
-桌面应用还提供系统托盘操作以便快速访问。
+系统托盘图标提供快捷操作，无需打开主窗口。
 
-### Web 仪表盘
+### Web 控制台
 
-在 `http://127.0.0.1:12358` 上提供服务。提供终端、tmux 会话和 Agent 聊天功能。Web UI 是响应式的，同时也用作移动端界面。
+默认地址 `http://127.0.0.1:12358`，提供：
 
-### IM Channel
+- **Web Terminal** — 浏览器里的完整 shell，移动端内置命令面板，可选搭配 tmux
+- **实时预览** — 查看 Agent 打开的任意 Preview URL
+- **Web Chat** — 与当前 Agent 的交互式聊天，支持流式输出、thinking、tool-use 块
 
-Channel 插件提供从 Telegram、飞书、Discord、微信和 WhatsApp（目前因上游 bug 被阻塞）远程访问 Agent 的能力。每个插件都会将 Agent 输出适配到其平台的能力（流式编辑、交互式卡片、媒体等）。
+启用隧道后，控制台及其内部入口都可通过公网隧道 URL 访问，由配对码 Auth 层守卫。
+
+### IM 频道
+
+频道插件（Telegram、飞书、Discord、Slack、微信、钉钉、企业微信、QQ 频道）提供 IM 平台的 Agent 远程访问能力。每个插件会将 Agent 输出适配到该平台的能力（流式编辑、交互卡片、媒体等）。
 
 ## 数据流
 
-1. 用户从任一界面（Web 聊天、IM Channel、桌面端）发送消息。
-2. 消息被路由到 ACP Hub，Hub 为目标 Agent 识别或创建一个 ACPPod。
-3. ACPPod 在 Agent 的 `StdioAcpProvider` 上调用 `prompt()`，该调用通过 stdio 将请求转发给 Agent 子进程。
-4. Agent 流式返回响应。对于 IM Channel，`BlockRenderer` 将输出分组为区块并通过 `sendChain` 投递。
-5. 响应被转发到发起请求的界面。对于 Web 客户端，更新通过 WebSocket 流式传输。对于 IM Channel，消息通过平台 API 发送。
+1. 用户从任意入口（Web Chat、IM 频道、桌面端）发送消息。
+2. 消息被路由到 ACP Hub，识别或创建目标 Agent 的 ACPPod。
+3. ACPPod 调用 `StdioAcpProvider.prompt()`，通过 stdio 转发给 Agent 子进程。
+4. Agent 流式返回响应。IM 频道由 `BlockRenderer` 聚合并通过 `sendChain` 下发。
+5. 响应最终回到原入口。Web 客户端通过 WebSocket 接收更新，IM 频道通过各自平台的 API 发送。
 
 ## 相关页面
 
-- [支持的 Agent](Supported-Agents)
-- [产品界面](Product-Surfaces)
-- [运行语义](Operational-Semantics)
-- [隧道配置](Tunnel-Configuration)
+- [支持的 Agent](Supported-Agents-CN)
+- [产品入口](Product-Surfaces-CN)
+- [频道插件](Channel-Plugins-CN)
+- [运行语义](Operational-Semantics-CN)
+- [隧道配置](Tunnel-Configuration-CN)
+- [认证与访问控制](Authentication-CN)

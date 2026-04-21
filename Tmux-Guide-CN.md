@@ -1,46 +1,68 @@
-# tmux 使用指南
+# Tmux 指南
 
-VibeAround 很适合与基于 tmux 的终端工作流配合使用。
+VibeAround 的 Web Terminal 可以独立使用，也可以按需搭配宿主上的 tmux。本指南说明何时以及如何启用 tmux。
 
-## 为什么 tmux 很重要
+## 为什么 tmux 是可选的
 
-tmux 可以让终端会话在浏览器关闭或设备断开之后继续运行。
+tmux 不是核心依赖 — Web Terminal 不依赖 tmux 就能提供完整的 shell。搭配 tmux 是为了：
 
-这在以下场景中特别有价值：
+- **会话跨浏览器关闭保留** — 关闭标签页 / 断连后 shell 仍在运行
+- **多设备无缝接续** — 笔记本开始、手机继续
+- **长跑进程** — 构建、watcher、服务器，离开座位也能继续
 
-- 在一台机器上开始工作
-- 从另一台设备重新连接
-- 保持长时间运行的 coding process 不被中断
+若以上都不需要，直接用 Web Terminal 即可。
 
-## 典型使用方式
+## 典型流程
 
-一个常见工作流是：
-
-1. 从 web dashboard 开始工作
-2. 将工作附加到宿主机上的 tmux session
-3. 中途断开，稍后从另一台设备重连
-4. 在同一个终端状态上继续
+1. 在 Web 控制台打开一个 Web Terminal 面板。
+2. 在宿主机上，让 VibeAround 帮你启动 tmux，或自行执行 `tmux new -s work`。
+3. 在 tmux 里做事。
+4. 关闭浏览器 — tmux 会话继续运行。
+5. 从任意设备重新连上，attach 同一个会话，继续工作。
 
 ## Detach 行为
 
-根据配置不同，从一个入口附加时，可能会让另一个查看者断开。这适合需要单查看者语义的场景。
+`tmux.detach_others` 设置（默认 `true`）控制新客户端 attach 到已有其他客户端的会话时的行为：
 
-## Pane 操作
+| 值 | 行为 |
+|---|---|
+| `true` | attach 时把其他客户端 detach 掉 — "一次一个观察者" 的干净语义 |
+| `false` | 多个客户端同时共享同一视图 |
 
-如果当前终端 surface 暴露了 tmux 风格控制，常见操作包括：
+在 `~/.vibearound/settings.json` 中设置：
 
-- 水平分屏
-- 垂直分屏
-- pane 导航
-- 关闭 pane
+```json
+{
+  "tmux": {
+    "detach_others": true
+  }
+}
+```
+
+## 面板操作
+
+若你的终端界面暴露 tmux 风格的控件，常见操作：
+
+- 横向分屏
+- 纵向分屏
+- 面板切换
+- 面板关闭
+
+这些映射到宿主上标准的 tmux 前缀快捷键。
 
 ## 原生终端接入
 
-你也可以通过 SSH 使用原生终端客户端重连，并直接附加到同一个 tmux session。
+也可以通过 SSH 在原生终端里 attach 到同一个 tmux 会话：
 
-对于 macOS 用户，iTerm2 配合 `tmux -CC` 往往是比较好的原生终端体验方案。
+```bash
+ssh you@host
+tmux attach -t work
+```
+
+macOS 用户配合 iTerm2 的 `tmux -CC`，体验最接近原生。
 
 ## 相关页面
 
-- [产品入口说明](Product-Surfaces-CN)
-- [安装与运行指南](Setup-Guide-CN)
+- [产品入口](Product-Surfaces-CN)
+- [安装指南](Setup-Guide-CN)
+- [配置模型](Configuration-Model-CN)

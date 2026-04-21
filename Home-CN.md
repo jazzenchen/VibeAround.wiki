@@ -1,58 +1,59 @@
 # VibeAround Wiki
 
-VibeAround 是 AI 编程代理的统一运行时。在电脑上用 Claude Code 开始一段编程会话，在飞书上用手机接着聊，中途切换到 Codex，再回到终端——全程同一个会话。
+VibeAround 为本地 AI 编程 Agent（Claude Code、Codex、Cursor、Gemini CLI…）提供两种远程访问方式：在常用 IM（Telegram、Slack、飞书、Discord…）中直接对话，或通过浏览器打开 Web Terminal（可搭配 tmux）。访问的始终是同一个 Agent、同一个 workspace — 按场景选择最合适的方式。
 
-它将真正的编程代理（Claude Code、Gemini CLI、Codex、OpenCode）接入你日常使用的每个界面：桌面应用、浏览器、Telegram、飞书、Discord、微信。所有智能体通过 [ACP (Agent Client Protocol)](https://agentclientprotocol.com/) 经由 stdio 通信。
+桌面应用是一个基于 Tauri 的轻量单体应用，提供图形化的安装、凭证管理与服务管理。Agent 和 IM 频道均以插件形式按需启用。
 
-## 功能亮点
+## 核心能力
 
-- **会话接力** — 将 Claude Code CLI 的编程会话一键移交到任意 IM 频道，手机上继续对话 *（目前仅支持 Claude Code，其他 agent 陆续支持中）*
-- **智能体切换** — 在任何频道中 `/switch claude`、`/switch codex`、`/switch gemini` 随时切换
-- **Web 仪表盘** — 访问 `localhost:12358`，内置终端、tmux 会话和智能体聊天
-- **桌面应用**（Tauri 2）— 引导向导、服务监控和工作区管理
-- **IM 频道插件** — Telegram、飞书、Discord、微信、WhatsApp，每个插件基于 [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk) 构建
-- **多工作区系统** — 管理项目文件夹、设置默认值、添加自定义路径
-- **隧道访问** — 支持 Cloudflare Tunnel、Ngrok、Localtunnel
-- **自动安装** — 基于 npm 的 ACP 代理首次使用时自动安装
-- **环境探测** — 从登录 shell 探测 API 密钥和 PATH（NVM、volta、homebrew 等）
-- **集成管理** — MCP 配置和技能文件每次启动时同步，带版本追踪
+- **在任意 IM 里和本地 Agent 对话** — 在 Telegram、Slack、飞书、Discord、微信、钉钉、企业微信、QQ 频道里直接 DM，即可完成写代码、执行命令、启动服务等完整编程流程
+- **浏览器 Web Terminal** — 完整的 shell 能力，移动端内置命令面板，可选搭配 tmux 让会话在关闭浏览器后依然保留
+- **双向会话接力** — 终端中执行 `/handover`，在 IM 中执行 `/pickup <code>`，上下文随会话一起迁移
+- **对话中途切换 Agent** — `/switch claude`、`/switch codex` 等，无需重启 VibeAround
+- **实时预览** — 将开发服务器或渲染后的 Markdown/HTML 通过短时效链接分享
+- **内置隧道** — ngrok、localtunnel、Cloudflare 三种后端，免额外工具就能让 Web 入口走出 localhost
+- **配对码认证** — 通过隧道暴露的 Web Terminal 和实时预览均由配对码保护，公网 URL 仍然只属于你
+- **多 Agent / 多频道并发** — Claude 运行在 Telegram、Codex 运行在 Slack 可同时进行，路由与会话相互独立
+- **Skill + MCP 自动注入** — 启动时将 VibeAround 的 Skill 与 MCP 端点写入已启用 Agent 的全局配置
 
 ## Wiki 页面
 
 | 页面 | 说明 |
 |---|---|
-| [安装指南](Setup-Guide-CN) | 安装前置依赖、构建和首次运行 |
-| [产品入口](Product-Surfaces-CN) | 桌面应用、Web 仪表盘和 IM 频道 |
-| [频道插件](Channel-Plugins-CN) | 插件架构、SDK 和各频道详情 |
-| [频道配置](Channel-Configuration-CN) | 如何在 settings.json 中配置各频道 |
+| [安装指南](Setup-Guide-CN) | 环境依赖、构建与首次引导 |
+| [产品入口](Product-Surfaces-CN) | 桌面应用、Web 控制台、Web Terminal、IM 频道 |
+| [支持的 Agent](Supported-Agents-CN) | Agent 矩阵、ACP 传输方式、会话接力支持情况 |
+| [频道插件](Channel-Plugins-CN) | 插件架构、SDK、每个频道的实现细节 |
+| [频道配置](Channel-Configuration-CN) | 在 settings.json 中配置各频道 |
 | [配置模型](Configuration-Model-CN) | settings.json 完整参考 |
-| [支持的智能体](Supported-Agents-CN) | Claude Code、Gemini CLI、Codex、OpenCode |
-| [隧道配置](Tunnel-Configuration-CN) | Cloudflare、Ngrok、Localtunnel 和无隧道 |
-| [架构说明](Architecture-CN) | 运行时、ACP Hub、智能体工厂、PTY 管理器 |
-| [运行语义](Operational-Semantics-CN) | 会话生命周期、路由和状态 |
-| [构建与打包](Build-and-Packaging-CN) | 构建步骤和打包详情 |
-| [Tmux 指南](Tmux-Guide-CN) | 终端复用器集成 |
-| [FAQ 和故障排除](FAQ-and-Troubleshooting-CN) | 常见问题、已知限制和修复方法 |
+| [隧道配置](Tunnel-Configuration-CN) | ngrok、localtunnel、Cloudflare、None |
+| [认证与访问控制](Authentication-CN) | 保护隧道暴露 Web 入口的配对码流程 |
+| [架构说明](Architecture-CN) | Rust runtime、ACP hub、channels、previews、tunnels、PTY |
+| [运行语义](Operational-Semantics-CN) | 会话生命周期、路由、接力、切换 |
+| [构建与打包](Build-and-Packaging-CN) | 构建步骤、打包、跨平台状态 |
+| [Tmux 指南](Tmux-Guide-CN) | Web Terminal 的可选 tmux 集成 |
+| [FAQ 和故障排除](FAQ-and-Troubleshooting-CN) | 常见问题、已知限制、修复方案 |
 
-## 已知问题
+## 已知限制
 
-- **WhatsApp 插件** — Baileys v7 的设备绑定在上游存在 bug（[WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)）；插件代码已就绪，但配对无法完成
-- **隧道认证** — 通过隧道暴露的仪表盘没有认证层
-- **没有发布二进制文件** — 必须从源码构建
-- **会话持久化** — 智能体会话存储在内存中，重启后丢失
-- **守护进程重启** — 重启时进行中的 prompt 可能丢失（例如重新运行引导向导后）
+- **预编译版本仅 macOS** — 代码库支持在 Linux 和 Windows 上构建，但目前只发布 macOS DMG。欢迎贡献跨平台 CI
+- **WhatsApp 插件被上游阻塞** — Baileys v7 设备配对存在上游 Bug（[WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)），插件代码已完成但无法完成配对
+- **会话不持久化** — Agent 会话保存在内存中，VibeAround 重启后丢失
+- **切换 Agent 会重置上下文** — `/switch` 会启动全新的 Agent，旧上下文不会传递
 
 ## English pages
 
+- [Wiki Home](Home)
 - [Setup Guide](Setup-Guide)
 - [Product Surfaces](Product-Surfaces)
+- [Supported Agents](Supported-Agents)
 - [Channel Plugins](Channel-Plugins)
 - [Channel Configuration](Channel-Configuration)
 - [Configuration Model](Configuration-Model)
-- [Supported Agents](Supported-Agents)
+- [Tunnel Configuration](Tunnel-Configuration)
+- [Authentication](Authentication)
 - [Architecture](Architecture)
 - [Operational Semantics](Operational-Semantics)
 - [Build and Packaging](Build-and-Packaging)
 - [Tmux Guide](Tmux-Guide)
 - [FAQ and Troubleshooting](FAQ-and-Troubleshooting)
-- [Tunnel Configuration](Tunnel-Configuration)

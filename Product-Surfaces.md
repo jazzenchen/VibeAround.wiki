@@ -1,23 +1,29 @@
 # Product Surfaces
 
-VibeAround is intentionally multi-surface. The same Rust runtime is accessible from a desktop app, a web dashboard, and IM channel plugins. Each surface is designed for a different usage context.
+VibeAround is intentionally multi-surface. The same Rust runtime is reachable from:
+
+- A **desktop app** (Tauri) for setup and service management
+- A **web dashboard** that hosts the Web Terminal, Live Preview, and Web Chat
+- **IM channel plugins** (Telegram, Feishu, Discord, Slack, WeChat, DingTalk, WeCom, QQ Bot)
+
+The two surfaces that matter most in day-to-day use are **any IM app** and the **Web Terminal** — both give you full access to the same local agent and the same workspace. Pick the one that fits the moment.
 
 ## Desktop app (Tauri)
 
-The desktop app is the primary control surface for setup and runtime management. It has three main tabs:
+Primary control surface for setup and runtime management. It does not replace the daily-work surfaces; it's the place you install plugins, manage credentials, and watch services.
 
 ### Onboarding tab
 
 Shown on first launch. Walks through:
 
-- Selecting which agents to enable and choosing a default
-- Configuring channel plugins (Telegram, Feishu, Discord, WeChat) with their respective auth flows
-- Choosing a tunnel provider or selecting "None" to disable tunneling
+- Enabling agents and picking a default (Claude Code, Codex CLI, Cursor CLI, Gemini CLI, Kiro CLI, Qwen Code, OpenCode)
+- Configuring channel plugins (each has its own auth flow: bot tokens, app credentials, QR login)
+- Picking a tunnel provider (ngrok, localtunnel, Cloudflare) or choosing "None"
 - Reviewing workspace configuration
 
 ### Services tab
 
-After onboarding, this is the default view. It shows the running state of all services: agents, channel plugins, and the tunnel. Each service displays its status and can be monitored from here.
+Default view after onboarding. Shows the running state of all services: agents, channel plugins, tunnel, preview. Each service displays status and can be started/stopped/monitored from here.
 
 ### Workspaces tab
 
@@ -28,28 +34,37 @@ Manage workspace directories used by agents:
 - Remove workspaces
 - Set the default workspace
 
-The `workspaces` array and `default_workspace` field in `settings.json` are updated through this tab.
+The `workspaces` array and `default_workspace` field in `settings.json` are written through this tab.
 
 ### System tray
 
-The desktop app places an icon in the system tray for quick actions without opening the full window.
+The desktop app places an icon in the system tray for quick actions (open dashboard, toggle tunnel, etc.) without opening the full window.
 
 ## Web dashboard
 
-The main daily workspace, served at `http://127.0.0.1:12358`.
+Served at `http://127.0.0.1:12358`. When a tunnel is configured, also reachable from a public URL (see [Tunnel Configuration](Tunnel-Configuration)) behind the pairing-code auth layer ([Authentication](Authentication)).
 
-Features:
+### Web Terminal
 
-- **Terminals** -- full terminal sessions in the browser
-- **Tmux sessions** -- tmux-style session management (see [Tmux Guide](Tmux-Guide))
-- **Agent chat** -- interactive chat with the active agent, with streaming output, tool use display, and thinking blocks
-- **Agent switching** -- change the active agent per session
+A full shell in the browser with:
 
-The web dashboard is the surface exposed by tunnel providers when remote access is configured.
+- Standard xterm-compatible rendering
+- An on-screen command pad on mobile for one-tap `ESC`, `Ctrl`, arrow keys, tab, etc. — useful when working from a phone
+- Optional tmux integration — pair with tmux and your sessions stay alive after you close the browser
+
+See [Tmux Guide](Tmux-Guide) for the tmux side of things.
+
+### Live Preview
+
+Dev servers and rendered Markdown/HTML get short-lived shareable URLs. Agents start previews through the MCP endpoint; the runtime proxies traffic through a signed URL, so the link opens on your phone or any browser.
+
+### Web Chat
+
+An interactive chat surface for the active agent, with streaming output, thinking blocks, and tool-use display. Useful as a desktop-side alternative to DMing the agent from IM.
 
 ## IM channels
 
-IM channels provide remote access to agents from messaging platforms. Each channel is implemented as a standalone Node.js plugin built with [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk).
+Each IM channel is a standalone Node.js plugin built with [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk).
 
 ### Plugin model
 
@@ -58,34 +73,39 @@ Each plugin:
 - Lives in its own GitHub repo under `jazzenchen/`
 - Communicates with the Rust host via ACP over stdio
 - Uses `BlockRenderer` from the SDK to convert agent output into platform-appropriate messages
-- Serializes message delivery through `sendChain` for correct ordering
+- Serializes delivery through `sendChain` for correct ordering
 - Declares its capabilities (message editing, interactive cards, reactions, media) in `plugin.json`
 
-### Available channels
+### Channel matrix
 
-| Channel | Auth | Message editing | Status |
-|---|---|---|---|
-| Telegram | Bot token | Yes (streaming edits) | Working |
-| Feishu / Lark | App credentials | Yes (interactive cards) | Working |
-| Discord | Bot token | Yes (streaming edits) | Working |
-| WeChat | QR code login | No (send-only) | Working |
-| WhatsApp | Pairing code | No (send-only) | Blocked by Baileys upstream issue |
+| Channel | Auth | DM | File/Image | Streaming edits | Status |
+|---|---|---|---|---|---|
+| Telegram | Bot token | ✅ | ✅ | ✅ | Working |
+| Feishu / Lark | App credentials | ✅ | ✅ | ✅ (card updates) | Working |
+| Discord | Bot token | ✅ | ✅ | ✅ | Working |
+| Slack | Bot + App token | ✅ | ✅ | ✅ | Working |
+| WeChat | QR code login | ✅ | ✅ | ❌ (send-only) | Working |
+| DingTalk | AppKey + Secret | ✅ | ✅ | ✅ | Working |
+| WeCom | Bot ID + Secret | ✅ | ✅ | ✅ | Working |
+| QQ Bot | App ID + Token | ✅ | ✅ | ❌ (send-only) | Working |
+| WhatsApp | Pairing code | ✅ | ✅ | ❌ | Blocked upstream |
 
 ### Capabilities
 
-Different platforms expose different capabilities:
+Different platforms surface different capabilities:
 
-- **Streaming edits** -- Telegram and Discord update messages in place as the agent streams output
-- **Interactive cards** -- Feishu uses card-based message formats for richer display
-- **Send-only** -- WeChat and WhatsApp send complete messages without in-place editing
+- **Streaming edits** — Telegram, Discord, Slack, DingTalk, WeCom update messages in place as the agent streams
+- **Interactive cards** — Feishu uses V2 card messages that update in place for richer display
+- **Send-only** — WeChat and QQ Bot send complete messages without in-place edits
 
 ## Mobile
 
-The web dashboard is responsive and works on mobile browsers. When accessed via a tunnel URL, it provides a mobile-friendly interface for agent chat and terminal sessions. There is no separate native mobile app.
+The web dashboard is responsive and works on mobile browsers. When accessed via a tunnel URL (with pairing-code auth), it's a mobile-friendly interface for Web Terminal, Live Preview, and Web Chat. There is no separate native mobile app — the browser surface covers the use case, and IM apps handle the chat-style flow.
 
 ## Related pages
 
 - [Architecture](Architecture)
 - [Channel Plugins](Channel-Plugins)
 - [Tunnel Configuration](Tunnel-Configuration)
+- [Authentication](Authentication)
 - [Tmux Guide](Tmux-Guide)

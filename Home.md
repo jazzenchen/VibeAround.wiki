@@ -1,58 +1,59 @@
 # VibeAround Wiki
 
-VibeAround is a unified runtime for AI coding agents. Start a session with Claude Code on your laptop, hand it off to Feishu from your phone, switch to Codex mid-conversation, and come back to the terminal -- all on the same session.
+VibeAround gives you two ways to reach your local AI coding agent (Claude Code, Codex, Cursor, Gemini CLI…) from anywhere: chat with it from your daily IM (Telegram, Slack, Feishu, Discord…), or open a browser-based web terminal compatible with tmux. Same agent, same workspace — whichever surface fits the moment.
 
-It connects real agents (Claude Code, Gemini CLI, Codex, OpenCode) to every surface you use: desktop, browser, Telegram, Feishu, Discord, and WeChat. All agents communicate via [ACP (Agent Client Protocol)](https://agentclientprotocol.com/) over stdio.
+The desktop app is a lightweight all-in-one Tauri build that handles setup, credentials, and service management through a GUI. Agents and IM channels are both plugins you can enable on demand.
 
 ## Feature highlights
 
-- **Session handover** -- hand off a coding session from Claude Code CLI to any IM channel and continue on your phone *(Claude Code only for now; more agents coming)*
-- **Agent switching** -- `/switch claude`, `/switch codex`, `/switch gemini` mid-conversation from any channel
-- **Web dashboard** at `localhost:12358` with terminals, tmux sessions, and agent chat
-- **Desktop app** (Tauri 2) with onboarding wizard, service monitoring, and workspace management
-- **IM channel plugins** for Telegram, Feishu, Discord, WeChat, and WhatsApp -- each built with the [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk)
-- **Multi-workspace system** to manage project folders, set defaults, and add custom paths
-- **Tunnel access** via Cloudflare Tunnel, Ngrok, Localtunnel, or no tunnel at all
-- **Auto-install** -- npm-based ACP agents are installed automatically on first use
-- **Environment probe** -- probes your login shell for API keys and PATH (NVM, volta, homebrew, etc.)
-- **Integration management** -- MCP config and skills synced on every startup with version tracking
+- **Chat with your local agent from any IM** — full coding flow (write code, run commands, spin up servers) through a chat bubble in Telegram, Slack, Feishu, Discord, WeChat, DingTalk, WeCom, or QQ
+- **Browser-based web terminal** — full shell with an on-screen command pad for mobile and optional tmux integration for sessions that outlive the browser
+- **Bidirectional session handover** — `/handover` in terminal, `/pickup <code>` in IM — context carries across
+- **Agent switching mid-conversation** — `/switch claude`, `/switch codex`, etc. No VibeAround restart needed
+- **Live preview** — share dev servers and rendered Markdown/HTML through short-lived tunnel URLs
+- **Built-in tunnels** — ngrok, localtunnel, and Cloudflare backends get your web surfaces off localhost without extra tooling
+- **Pairing-code auth** — tunneled web terminal and preview URLs are gated by a pairing code, so public URLs stay yours
+- **Multi-agent, multi-channel concurrency** — Claude on Telegram and Codex on Slack at the same time, independent routes and sessions
+- **Skill + MCP auto-injection** — each enabled agent gets VibeAround's skills and MCP endpoint written into its global config on startup
 
 ## Wiki pages
 
 | Page | Description |
 |---|---|
-| [Setup Guide](Setup-Guide) | Install prerequisites, build, and first run |
-| [Product Surfaces](Product-Surfaces) | Desktop app, web dashboard, and IM channels |
-| [Channel Plugins](Channel-Plugins) | Plugin architecture, SDK, and per-channel details |
+| [Setup Guide](Setup-Guide) | Install prerequisites, build, and first-run onboarding |
+| [Product Surfaces](Product-Surfaces) | Desktop app, web dashboard, web terminal, and IM channels |
+| [Supported Agents](Supported-Agents) | Agent matrix, ACP transport, handover support |
+| [Channel Plugins](Channel-Plugins) | Plugin architecture, SDK, per-channel details |
 | [Channel Configuration](Channel-Configuration) | How to configure each channel in settings.json |
 | [Configuration Model](Configuration-Model) | Full settings.json reference |
-| [Supported Agents](Supported-Agents) | Claude Code, Gemini CLI, Codex, OpenCode |
-| [Tunnel Configuration](Tunnel-Configuration) | Cloudflare, Ngrok, Localtunnel, and None |
-| [Architecture](Architecture) | Runtime, ACP hub, agent factory, PTY manager |
-| [Operational Semantics](Operational-Semantics) | Session lifecycle, routing, and state |
-| [Build and Packaging](Build-and-Packaging) | Build steps and packaging details |
-| [Tmux Guide](Tmux-Guide) | Terminal multiplexer integration |
-| [FAQ and Troubleshooting](FAQ-and-Troubleshooting) | Common issues, known limitations, and fixes |
+| [Tunnel Configuration](Tunnel-Configuration) | ngrok, localtunnel, Cloudflare, and None |
+| [Authentication](Authentication) | Pairing-code flow that protects tunneled web surfaces |
+| [Architecture](Architecture) | Rust runtime, ACP hub, channels, previews, tunnels, PTY |
+| [Operational Semantics](Operational-Semantics) | Session lifecycle, routing, handover, switch |
+| [Build and Packaging](Build-and-Packaging) | Build steps, packaging, cross-platform status |
+| [Tmux Guide](Tmux-Guide) | Optional tmux integration for the web terminal |
+| [FAQ and Troubleshooting](FAQ-and-Troubleshooting) | Common issues, known limitations, fixes |
 
-## Known issues
+## Known limitations
 
-- **WhatsApp plugin** -- Baileys v7 device linking is broken upstream ([WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)); the plugin code is ready but pairing does not work
-- **Tunnel authentication** -- no authentication layer for tunnel-exposed dashboards
-- **No release binaries** -- must build from source
-- **Session persistence** -- agent sessions are in-memory and lost on restart
-- **Daemon restart** -- in-flight prompts may be dropped when the daemon restarts (e.g. after re-running onboarding)
+- **macOS-only prebuilt binaries** — the codebase builds on Linux and Windows, but only macOS DMGs ship today. Contributions for cross-platform CI are welcome
+- **WhatsApp plugin blocked upstream** — Baileys v7 device linking is broken ([WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)); plugin code is ready, pairing does not complete
+- **Session persistence** — agent sessions live in memory and are lost on VibeAround restart
+- **Agent switch resets context** — `/switch` spawns a fresh agent, prior context is not transferred
 
 ## Chinese pages
 
+- [Wiki 首页](Home-CN)
 - [安装与运行指南](Setup-Guide-CN)
 - [产品入口说明](Product-Surfaces-CN)
+- [支持的 Agent](Supported-Agents-CN)
 - [频道插件](Channel-Plugins-CN)
 - [频道配置](Channel-Configuration-CN)
 - [配置模型](Configuration-Model-CN)
-- [支持的智能体](Supported-Agents-CN)
+- [隧道配置](Tunnel-Configuration-CN)
+- [认证与访问控制](Authentication-CN)
 - [架构说明](Architecture-CN)
 - [运行语义](Operational-Semantics-CN)
 - [构建与打包](Build-and-Packaging-CN)
 - [Tmux 指南](Tmux-Guide-CN)
 - [FAQ 和故障排除](FAQ-and-Troubleshooting-CN)
-- [隧道配置](Tunnel-Configuration-CN)
