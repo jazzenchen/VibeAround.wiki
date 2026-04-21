@@ -257,6 +257,138 @@ Send-only within QQ guild channels.
 }
 ```
 
+## Slack
+
+**Required field**: `bot_token`
+
+### Setup
+
+1. Go to the [Slack API](https://api.slack.com/apps) and create a new app
+2. Under **OAuth & Permissions**, add the required bot scopes: `chat:write`, `app_mentions:read`, `channels:history`, `groups:history`, `im:history`
+3. Install the app to your workspace and copy the Bot User OAuth Token
+
+### Configuration
+
+```json
+{
+  "channels": {
+    "slack": {
+      "bot_token": "xoxb-your-slack-bot-token",
+      "verbose": {
+        "show_thinking": true,
+        "show_tool_use": true
+      }
+    }
+  }
+}
+```
+
+### Behavior
+
+- The bot responds to messages sent with the `/va` command prefix
+- Agent responses stream via Slack Block Kit formatting
+- Supports streaming edits, thinking display, and tool-use display
+
+## DingTalk
+
+**Required fields**: `app_key`, `app_secret`
+
+### Setup
+
+1. Go to the [DingTalk Open Platform](https://open-dev.dingtalk.com/) and create a robot application
+2. Under **Credentials**, copy the App Key and App Secret
+3. Configure the robot's message receiving settings
+
+### Configuration
+
+```json
+{
+  "channels": {
+    "dingtalk": {
+      "app_key": "your-app-key",
+      "app_secret": "your-app-secret",
+      "verbose": {
+        "show_thinking": true,
+        "show_tool_use": true
+      }
+    }
+  }
+}
+```
+
+### Behavior
+
+- Messages are received via DingTalk event callbacks
+- Responses are streamed as markdown-formatted messages
+- Supports image input (users can send images and image+text prompts)
+- Supports streaming edits via markdown block updates
+
+## WeCom (企业微信)
+
+**Required fields**: `corp_id`, `agent_id`, `secret`
+
+### Setup
+
+1. Go to the [WeCom admin console](https://work.weixin.qq.com/) and create a self-built application
+2. Under the application's settings, copy the Corp ID, Agent ID, and Secret
+3. Configure the application's receiving API
+
+### Configuration
+
+```json
+{
+  "channels": {
+    "wecom": {
+      "corp_id": "your-corp-id",
+      "agent_id": "your-agent-id",
+      "secret": "your-secret",
+      "verbose": {
+        "show_thinking": true,
+        "show_tool_use": true
+      }
+    }
+  }
+}
+```
+
+### Behavior
+
+- Messages are received via WeCom event callbacks
+- Responses are streamed as markdown-formatted messages
+- Supports streaming edits
+
+## QQ Bot
+
+**Required fields**: `app_id`, `token`, `app_secret`
+
+### Setup
+
+1. Go to the [QQ Bot Open Platform](https://q.qq.com/) and create a bot
+2. Copy the App ID, Token, and App Secret from the bot's credentials page
+
+### Configuration
+
+```json
+{
+  "channels": {
+    "qqbot": {
+      "app_id": "your-app-id",
+      "token": "your-token",
+      "app_secret": "your-app-secret",
+      "verbose": {
+        "show_thinking": false,
+        "show_tool_use": false
+      }
+    }
+  }
+}
+```
+
+### Behavior
+
+- Messages are sent as plain text
+- No streaming edits (messages are sent as complete responses)
+
 ## WebSocket (built-in)
 
 The `ws` channel is the built-in WebSocket channel used by Web Chat in the web dashboard. It is part of the Rust runtime, not a plugin, but its verbose settings can be configured:

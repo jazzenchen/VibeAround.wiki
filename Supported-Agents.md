@@ -50,7 +50,7 @@ Session handover lets you move a live coding session between a terminal-based ag
 
 Supported for Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, and Qwen Code. OpenCode does not currently expose a resumable session handle.
 
-## Agent integrations
+## Skills and MCP auto-integration (v0.3.0)
 
 When an agent is enabled in onboarding, VibeAround installs two integrations into the agent's global settings:
 
@@ -63,7 +63,24 @@ The integrations are written on every startup for enabled agents, removed when a
 
 Typical file locations:
 
-| Agent | MCP config | Skill file |
+| Skill | Purpose |
+|---|---|
+| `vibearound` | Session handover and workspace commands |
+| `va-preview` | Start live preview for a dev server (returns shareable URL) |
+| `va-md-preview` | Start markdown file preview (returns shareable URL) |
+
+### MCP tools available to agents
+
+| Tool | Description |
+|---|---|
+| `prepare_handover` | Export session for pickup in IM |
+| `register_workspace` | Register a workspace directory |
+| `preview` | Start live preview for a dev server (returns shareable URL) |
+| `md_preview` | Start markdown file preview (returns shareable URL) |
+
+### Per-agent integration paths
+
+| Agent | MCP config location | Skill files |
 |---|---|---|
 | Claude Code | `~/.claude.json` | `~/.claude/skills/vibearound/SKILL.md` |
 | Gemini CLI | `~/.gemini/settings.json` | — |

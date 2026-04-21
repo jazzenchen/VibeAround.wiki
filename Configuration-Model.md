@@ -190,7 +190,7 @@ Authentication state for tunneled access is not in `settings.json`. It lives und
     claude-default/      # per-agent default workspaces
     gemini-default/
     ...
-  plugins/               # channel plugin binaries
+  plugins/               # channel plugin binaries + npm-based agents
     telegram/
     feishu/
     discord/
@@ -200,6 +200,7 @@ Authentication state for tunneled access is not in `settings.json`. It lives und
     wecom/
     qqbot/
     whatsapp/
+    node_modules/        # auto-installed npm agents (claude, gemini, codex)
 ```
 
 ## Related pages

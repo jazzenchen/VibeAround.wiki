@@ -200,6 +200,7 @@ Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露�
     wecom/
     qqbot/
     whatsapp/
+    node_modules/        # 自动安装的 npm Agent（claude、gemini、codex）
 ```
 
 ## 相关页面
