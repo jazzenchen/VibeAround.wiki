@@ -29,7 +29,7 @@ Every channel supports an optional `verbose` object:
 
 For each enabled channel, the runtime expects a built plugin entry at either:
 
-- `src/plugins/<channel>/dist/main.js` (bundled)
+- `src/plugins/<channel>/dist/main.js` (local development checkout)
 - `~/.vibearound/plugins/<channel>/dist/main.js` (user-installed)
 
 A channel is enabled when its configuration exists under `channels` with valid credentials. There is no separate `enabled` flag.
@@ -241,22 +241,6 @@ Responses are sent as plain text — no streaming edits. Send-only.
 
 Send-only within QQ guild channels.
 
-## WhatsApp
-
-> **Status: NOT FUNCTIONAL.** Baileys v7 has an upstream bug preventing device linking. See [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422).
-
-**Required fields**: none (auth via pairing code at runtime)
-
-```json
-{
-  "channels": {
-    "whatsapp": {
-      "verbose": { "show_thinking": false, "show_tool_use": false }
-    }
-  }
-}
-```
-
 ## WebSocket (built-in)
 
 The `ws` channel is the built-in WebSocket channel used by Web Chat in the web dashboard. It is part of the Rust runtime, not a plugin, but its verbose settings can be configured:
@@ -286,7 +270,7 @@ If a channel does not work as expected:
 
 1. Is the channel configured in `~/.vibearound/settings.json`?
 2. Are the required credentials present and valid?
-3. Does `~/.vibearound/plugins/<channel>/dist/main.js` exist (or the bundled equivalent under `src/plugins/`)?
+3. Does `~/.vibearound/plugins/<channel>/dist/main.js` exist (or the local development equivalent under `src/plugins/`)?
 4. Is this a channel startup problem or a session-level routing problem?
 5. For Discord: is Message Content Intent enabled?
 6. For Feishu: are event subscriptions configured and reachable?

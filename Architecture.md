@@ -41,6 +41,23 @@
 
 All three surfaces (Desktop, Web, IM) connect to the same Rust runtime. The runtime is the single source of truth for agent sessions, workspace state, and configuration.
 
+## Project layout
+
+The repository is centered on the `src/` workspace:
+
+| Path | Role |
+|---|---|
+| `src/core` | Shared Rust runtime: agents, conversations, channels, PTY, previews, tunnels, auth, profiles, config |
+| `src/server` | Axum web server for `/va/`, APIs, WebSockets, MCP tools, pairing, and preview proxying |
+| `src/desktop` | Tauri shell, desktop IPC commands, onboarding orchestration, profile launch integration |
+| `src/desktop-ui` | React/Vite desktop UI shown inside the Tauri window |
+| `src/web` | React/Vite browser dashboard served under `/va/` |
+| `src/shared/client-ts` | Shared TypeScript client helpers and wire types |
+| `src/shared/ui` | Shared React UI primitives |
+| `src/resources` | Embedded registries for agents, plugins, tunnels, commands, MCP tools, PTY env, provider catalog |
+| `src/skills` | VibeAround skills injected into supported agents |
+| `src/plugins` | Local plugin checkout area for development; production installs live under `~/.vibearound/plugins/` |
+
 ## Core modules
 
 ### ACP Hub (`core/src/lib.rs` + routing)
@@ -61,8 +78,8 @@ Owns session lifecycle, slash-command dispatch, and the handover / pickup mechan
 
 Discovers and starts IM channel plugins. Plugins are loaded from two locations:
 
-1. `src/plugins/<name>/` (bundled)
-2. `~/.vibearound/plugins/<name>/` (user-installed or onboarded)
+1. `src/plugins/<name>/` (local development checkout)
+2. `~/.vibearound/plugins/<name>/` (user-installed or onboarding-installed)
 
 Each plugin is a Node.js subprocess communicating with the host over ACP stdio. The module handles plugin lifecycle, transport (`transport_stdio`, `transport_websocket`), and the `BlockRenderer`-based prompt / system-text routing.
 
@@ -80,7 +97,7 @@ Pluggable outbound tunneling that exposes the web dashboard, Web Terminal, and P
 
 ### Auth (`core/src/auth` + `server/src/web_server/pair.rs`)
 
-Pairing-code gate for tunneled access. Browsers get a 6-digit code, the user sends `/pair <code>` in any connected IM, and a long-lived auth token (backed by the `va_owner` cookie) is issued for subsequent API calls. See [Authentication](Authentication).
+Pairing-code gate for public tunnel access. Loopback hosts (`localhost`, `127.0.0.1`, `::1`) are trusted without pairing. Public browsers get a 6-digit code, the user sends `/pair <code>` in any connected IM, and a long-lived auth token (backed by the `va_owner` cookie) is issued for subsequent API calls. See [Authentication](Authentication).
 
 ## Plugin architecture
 
@@ -110,21 +127,24 @@ Plugins can query the host for agent capabilities via extension methods such as 
 
 ### Desktop (Tauri)
 
-Three tabs:
+Main areas:
 
-- **Onboarding** — first-run wizard for agents, channels, tunnel, workspace
-- **Services** — runtime monitoring of all running services (agents, channels, tunnel, preview)
+- **Onboarding** — first-run wizard for Quick Launch, channels, tunnel, and install tasks
+- **Launch** — direct CLI launch, saved API profiles, terminal choice, workspace choice, Quick Launch defaults
+- **Status** — runtime monitoring for agents, channels, and tunnels
+- **Previews** — active Live Preview sessions
 - **Workspaces** — manage workspace paths and set default
 
 A system tray icon exposes quick actions without opening the full window.
 
 ### Web dashboard
 
-Served at `http://127.0.0.1:12358`. Provides:
+Served at `http://127.0.0.1:12358/va/` in the packaged app. During web frontend development, `http://127.0.0.1:5180/va/` is the Vite dev server and proxies to `12358`. Provides:
 
 - **Web Terminal** — full shell in the browser, with mobile command pad and optional tmux integration
 - **Live Preview** — view of any preview URL the agent has opened
 - **Web Chat** — interactive chat with the active agent, with streaming output, thinking, and tool-use blocks
+- **Profile terminal launch** — start direct CLI or saved profile sessions inside browser PTYs
 
 When a tunnel is configured, the dashboard and its surfaces are reachable via the public tunnel URL, gated by the pairing-code auth layer.
 

@@ -1,18 +1,19 @@
 # VibeAround Wiki
 
-VibeAround gives you two ways to reach your local AI coding agent (Claude Code, Codex, Cursor, Gemini CLI…) from anywhere: chat with it from your daily IM (Telegram, Slack, Feishu, Discord…), or open a browser-based web terminal compatible with tmux. Same agent, same workspace — whichever surface fits the moment.
+VibeAround lets you reach your local AI coding agent (Claude Code, Codex, Cursor, Gemini CLI...) from the surfaces you already use: a desktop control app, a browser dashboard with a full terminal, and IM channels such as Telegram, Slack, Feishu, Discord, WeChat, DingTalk, WeCom, and QQ Bot. Same runtime, same workspace, different doors into it.
 
-The desktop app is a lightweight all-in-one Tauri build that handles setup, credentials, and service management through a GUI. Agents and IM channels are both plugins you can enable on demand.
+The desktop app is a lightweight Tauri build that handles onboarding, API profiles, credentials, workspaces, tunnels, and service management through a GUI. Agents and IM channels are both registry-driven integrations you enable on demand.
 
 ## Feature highlights
 
 - **Chat with your local agent from any IM** — full coding flow (write code, run commands, spin up servers) through a chat bubble in Telegram, Slack, Feishu, Discord, WeChat, DingTalk, WeCom, or QQ
-- **Browser-based web terminal** — full shell with an on-screen command pad for mobile and optional tmux integration for sessions that outlive the browser
+- **Browser-based web dashboard** — Web Terminal, Web Chat, Live Preview, terminal tabs, profile launches, and mobile command controls under `/va/`
+- **Quick Launch and saved API profiles** — launch supported CLIs directly or with provider credentials from Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Gemini, Azure OpenAI, or a custom endpoint
 - **Bidirectional session handover** — `/handover` in terminal, `/pickup <code>` in IM — context carries across
 - **Agent switching mid-conversation** — `/switch claude`, `/switch codex`, etc. No VibeAround restart needed
 - **Live preview** — share dev servers and rendered Markdown/HTML through short-lived tunnel URLs
 - **Built-in tunnels** — ngrok, localtunnel, and Cloudflare backends get your web surfaces off localhost without extra tooling
-- **Pairing-code auth** — tunneled web terminal and preview URLs are gated by a pairing code, so public URLs stay yours
+- **Pairing-code auth for public URLs** — localhost and `127.0.0.1` are trusted; tunneled URLs require pairing
 - **Multi-agent, multi-channel concurrency** — Claude on Telegram and Codex on Slack at the same time, independent routes and sessions
 - **Skill + MCP auto-injection** — each enabled agent gets VibeAround's skills and MCP endpoint written into its global config on startup
 
@@ -34,12 +35,20 @@ The desktop app is a lightweight all-in-one Tauri build that handles setup, cred
 | [Tmux Guide](Tmux-Guide) | Optional tmux integration for the web terminal |
 | [FAQ and Troubleshooting](FAQ-and-Troubleshooting) | Common issues, known limitations, fixes |
 
+## Current distribution
+
+- **macOS** — Apple Silicon DMG on the Releases page
+- **Windows** — x64 installer packages on the Releases page
+- **Linux / Ubuntu** — x64 AppImage and deb packages on the Releases page
+- **Source builds** — supported on macOS, Windows, and Linux with Rust, Bun, and Node.js
+
 ## Known limitations
 
-- **macOS-only prebuilt binaries** — the codebase builds on Linux and Windows, but only macOS DMGs ship today. Contributions for cross-platform CI are welcome
-- **WhatsApp plugin blocked upstream** — Baileys v7 device linking is broken ([WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)); plugin code is ready, pairing does not complete
+- **macOS Intel is source-build only for now** — the published macOS DMG is Apple Silicon
+- **Linux Quick Launch is limited** — the Linux package can run the app and backend, but desktop terminal handoff is currently implemented for macOS and Windows
 - **Session persistence** — agent sessions live in memory and are lost on VibeAround restart
 - **Agent switch resets context** — `/switch` spawns a fresh agent, prior context is not transferred
+- **Public web access needs a tunnel and pairing** — local `localhost` / `127.0.0.1` access is trusted; public tunnel hostnames are paired per browser
 
 ## Chinese pages
 

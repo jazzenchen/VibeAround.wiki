@@ -18,7 +18,7 @@ Public URLs are protected by the pairing-code auth layer — anyone with the URL
 
 | Provider | Key | Best for |
 |---|---|---|
-| None (disabled) | `"none"` | Local-only use, trusted LAN |
+| None (disabled) | `"none"` | Local-only use |
 | Localtunnel | `"localtunnel"` | Quick testing, no account |
 | Ngrok | `"ngrok"` | Managed, stable, token-based |
 | Cloudflare Tunnel | `"cloudflare"` | Long-running, custom domain, always-on |
@@ -35,7 +35,7 @@ Set `tunnel.provider` in `~/.vibearound/settings.json`:
 }
 ```
 
-You can also pick the provider in the desktop onboarding flow or switch from the Services tab.
+You can also pick the provider in the desktop onboarding flow or switch from the Status tab.
 
 ## None (disabled)
 
@@ -47,7 +47,7 @@ You can also pick the provider in the desktop onboarding flow or switch from the
 }
 ```
 
-No tunnel process is spawned. Web surfaces are only reachable on `http://127.0.0.1:12358`. Use this on a trusted LAN or when you only use IM channels for remote access.
+No tunnel process is spawned. Web surfaces are only reachable on local loopback, for example `http://127.0.0.1:12358/va/`. Use this when you work on the same machine or only need IM channels for remote access.
 
 ## Localtunnel
 
@@ -109,7 +109,7 @@ When the runtime hands out a URL (for Web Terminal, Live Preview, etc.), the bas
 
 1. `preview_base_url` in `settings.json` if set, otherwise
 2. The active tunnel's public URL, otherwise
-3. `http://127.0.0.1:12358` (local)
+3. `http://127.0.0.1:12358` (local loopback)
 
 You only need to set `preview_base_url` when you want the runtime to generate URLs through a specific external hostname — for example, when fronting VibeAround with your own reverse proxy.
 
@@ -117,7 +117,7 @@ You only need to set `preview_base_url` when you want the runtime to generate UR
 
 Choosing a provider:
 
-- **Trusted LAN only** → `"none"`
+- **Local browser only** → `"none"`
 - **Quick share, don't care about URL stability** → `"localtunnel"`
 - **Convenience + stability** → `"ngrok"` (with an auth token)
 - **Long-running, custom domain** → `"cloudflare"`

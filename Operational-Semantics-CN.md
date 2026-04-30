@@ -27,21 +27,11 @@ Agent 会话存在内存中，VibeAround 重启后会丢失。持久化在规划
 Agent 会话启动时，宿主通过 `resolve_workspace(agent_kind)` 解析工作空间：
 
 1. 如果 `settings.json` 中设置了 `default_workspace`，直接使用。
-2. 否则使用自动生成路径：`~/.vibearound/workspaces/{agent_kind}-default`。
+2. 否则使用内置工作空间根目录：`~/.vibearound/workspaces/`。
 
 `settings.json` 的 `workspaces` 数组持有所有已配置的工作空间路径（内置与用户添加）。桌面端的工作空间页签会写入该列表和 `default_workspace` 字段。
 
-### 默认工作空间路径
-
-| Agent | 默认工作空间 |
-|---|---|
-| Claude Code | `~/.vibearound/workspaces/claude-default` |
-| Gemini CLI | `~/.vibearound/workspaces/gemini-default` |
-| Codex CLI | `~/.vibearound/workspaces/codex-default` |
-| Cursor CLI | `~/.vibearound/workspaces/cursor-default` |
-| Kiro CLI | `~/.vibearound/workspaces/kiro-default` |
-| Qwen Code | `~/.vibearound/workspaces/qwen-code-default` |
-| OpenCode | `~/.vibearound/workspaces/opencode-default` |
+`~/.vibearound/workspaces/` 会自动创建，并始终作为内置选项出现。用户添加的路径是额外选择，不会替代该内置目录。
 
 ## Agent 切换
 
@@ -63,7 +53,7 @@ Agent 会话启动时，宿主通过 `resolve_workspace(agent_kind)` 解析工�
 4. 用户把 pickup 指令粘贴到任意已连接的 IM 频道或 Web Chat。
 5. 新入口以完整的 Agent 上下文恢复会话 — 其底层是复用 Agent 自己的会话 ID。
 
-这种机制可行，是因为我们不搬运 Agent 的内部状态，而是直接复用 Agent 自身的会话概念。支持具有可恢复会话句柄的 Agent：Claude Code、Gemini CLI、Codex CLI、Cursor CLI、Kiro CLI、Qwen Code。OpenCode 目前未暴露此类句柄。
+这种机制可行，是因为 VibeAround 不搬运 Agent 的内部状态，而是直接复用 Agent 自身的会话概念。支持具有可恢复会话句柄的 Agent：Claude Code、Gemini CLI、Codex CLI、Cursor CLI、Kiro CLI、Qwen Code。OpenCode 目前未暴露此类句柄。
 
 ## 斜杠命令
 

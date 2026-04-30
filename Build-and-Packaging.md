@@ -5,8 +5,8 @@
 | Dependency | Minimum version |
 |---|---|
 | Rust | 1.82+ |
-| Node.js | 20+ |
 | Bun | 1.3+ |
+| Node.js | 24 LTS recommended |
 
 On macOS, also run `xcode-select --install` once.
 
@@ -15,15 +15,26 @@ On macOS, also run `xcode-select --install` once.
 ```bash
 cd src
 bun install
-bun run prebuild
 bun run dev
 ```
 
 Steps:
 
-1. `bun install` — installs Node.js dependencies for the web UI and bundled plugins.
-2. `bun run prebuild` — runs code generation and pre-build tasks (Tailwind, type generation, plugin builds).
-3. `bun run dev` — compiles the Rust core, builds the web UI, and launches the Tauri desktop app in dev mode.
+1. `bun install` — installs the JS workspace dependencies.
+2. `bun run dev` — launches the Tauri desktop app in dev mode. Tauri starts the desktop UI Vite server and the Rust backend.
+3. Optional for web-dashboard work: `bun run web:dev` serves `/va/` on port `5180` and proxies to the backend on `12358`.
+
+Useful scripts from `src/package.json`:
+
+| Script | Purpose |
+|---|---|
+| `bun run dev` | Start the Tauri desktop app in dev mode |
+| `bun run build` | Build the desktop app for the current platform |
+| `bun run desktop-ui:dev` | Run only the desktop UI Vite server |
+| `bun run web:dev` | Run only the browser dashboard Vite server |
+| `bun run server:dev` | Run the Rust web/backend server directly |
+| `bun run plugins:install` | Install dependencies for locally checked-out plugins under `src/plugins/` |
+| `bun run plugins:build` | Build locally checked-out plugins under `src/plugins/` |
 
 For a release build:
 
@@ -36,32 +47,46 @@ This produces a Tauri bundle at `src/target/release/bundle/`. On macOS you get a
 
 ## Release distribution
 
-Prebuilt DMGs for macOS are published on the [Releases page](https://github.com/jazzenchen/VibeAround/releases). Linux and Windows users currently need to build from source — contributions for cross-platform CI are very welcome.
+Prebuilt packages are published on the [Releases page](https://github.com/jazzenchen/VibeAround/releases):
+
+| Platform | Published packages |
+|---|---|
+| macOS | Apple Silicon DMG |
+| Windows | x64 setup executable and MSI |
+| Linux / Ubuntu | x64 AppImage and deb |
+
+Source builds are still useful for development, local testing, and unsupported architectures.
 
 ## Plugin builds
 
-Each bundled channel plugin has its own build step. During development:
+Channel plugins live in separate repositories and are installed into `~/.vibearound/plugins/<name>/` by onboarding. If you are developing plugins locally under `src/plugins/<name>/`, build them with:
 
 ```bash
 cd src/plugins/<name>
-bun install
-bun run build
+npm install
+npm run build
 ```
 
-This produces the `dist/main.js` entry point that the host loads at runtime.
+or use the helper from `src/`:
+
+```bash
+bun run plugins:install
+bun run plugins:build
+```
+
+Each plugin build produces the `dist/main.js` entry point that the host loads at runtime.
 
 The shared SDK ([@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk)) is published to npm and used as a dependency by each plugin. Each plugin has its own GitHub repository under `jazzenchen/`.
-
-Bundled plugins (Telegram, Feishu, Discord, Slack, WeChat, DingTalk, WeCom, QQ Bot, WhatsApp) are built as part of the main prebuild step.
 
 ## Development workflow
 
 The typical development cycle:
 
 1. Run `bun run dev` from `src/` to start the full stack.
-2. The Tauri desktop app opens with hot-reload for the web UI.
-3. Rust changes require a restart; web UI changes reload automatically.
-4. Plugin changes require rebuilding the plugin (`bun run build` in the plugin directory) and restarting the host.
+2. The Tauri desktop app opens with hot-reload for the desktop UI.
+3. Run `bun run web:dev` when working on the browser dashboard (`/va/`).
+4. Rust changes require a restart; UI changes reload automatically.
+5. Plugin changes require rebuilding the plugin and restarting the host.
 
 ### Plugin development
 
@@ -71,7 +96,7 @@ To create a new channel plugin:
 2. Install the SDK: `npm install @vibearound/plugin-channel-sdk`.
 3. Create a `plugin.json` manifest declaring the plugin's id, name, runtime, entry point, capabilities, and config schema.
 4. Implement the plugin using the SDK's base classes and `BlockRenderer`.
-5. Build with `bun run build` and restart the host.
+5. Build with `npm run build` and restart the host.
 
 See the [SDK README](https://github.com/jazzenchen/vibearound-plugin-channel-sdk) for the full guide, and the [Channel Plugins](Channel-Plugins) page for the end-to-end skeleton.
 
@@ -79,11 +104,11 @@ See the [SDK README](https://github.com/jazzenchen/vibearound-plugin-channel-sdk
 
 | Platform | Build from source | Prebuilt binary |
 |---|---|---|
-| macOS | ✅ | ✅ (DMG on Releases) |
-| Linux | ✅ | — |
-| Windows | ✅ | — |
+| macOS | ✅ | ✅ (Apple Silicon DMG) |
+| Linux | ✅ | ✅ (x64 AppImage / deb) |
+| Windows | ✅ | ✅ (x64 setup / MSI) |
 
-The codebase has no platform-specific blockers. CI for Linux and Windows DMG / MSI / AppImage builds is on the roadmap and would be a great first contribution.
+The app is cross-platform, but a few behaviors are platform-specific. Desktop Quick Launch terminal handoff currently targets macOS and Windows terminal apps; Linux users can still use the app, web dashboard, web terminal, IM channels, and source builds.
 
 ## Related pages
 

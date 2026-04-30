@@ -41,6 +41,23 @@
 
 桌面端、Web、IM 三种入口都连到同一个 Rust Runtime。Runtime 是 Agent 会话、工作空间状态与配置的唯一真实来源。
 
+## 项目结构
+
+仓库主体位于 `src/` workspace：
+
+| 路径 | 作用 |
+|---|---|
+| `src/core` | 共享 Rust runtime：agents、conversations、channels、PTY、previews、tunnels、auth、profiles、config |
+| `src/server` | Axum Web 服务：`/va/`、API、WebSocket、MCP tools、配对、预览代理 |
+| `src/desktop` | Tauri 外壳、桌面 IPC、引导安装编排、profile 启动集成 |
+| `src/desktop-ui` | React/Vite 桌面 UI，运行在 Tauri 窗口内 |
+| `src/web` | React/Vite 浏览器 Web 控制台，服务于 `/va/` |
+| `src/shared/client-ts` | 共享 TypeScript client helper 与 wire types |
+| `src/shared/ui` | 共享 React UI primitives |
+| `src/resources` | 内嵌注册表：agents、plugins、tunnels、commands、MCP tools、PTY env、provider catalog |
+| `src/skills` | 注入到支持 Agent 的 VibeAround skills |
+| `src/plugins` | 本地插件开发 checkout 区；生产安装位于 `~/.vibearound/plugins/` |
+
 ## 核心模块
 
 ### ACP Hub（`core/src/lib.rs` + routing）
@@ -61,7 +78,7 @@
 
 发现并启动 IM 频道插件。插件从两个位置加载：
 
-1. `src/plugins/<name>/`（内置）
+1. `src/plugins/<name>/`（本地开发 checkout）
 2. `~/.vibearound/plugins/<name>/`（用户安装或引导安装）
 
 每个插件是一个 Node.js 子进程，通过 stdio 上的 ACP 与宿主通信。模块处理插件生命周期、传输（`transport_stdio`、`transport_websocket`），以及基于 `BlockRenderer` 的 Prompt / 系统文本路由。
@@ -80,7 +97,7 @@
 
 ### Auth（`core/src/auth` + `server/src/web_server/pair.rs`）
 
-保护隧道访问的配对码门控。浏览器拿到 6 位配对码后，用户在任意已连接的 IM 发送 `/pair <code>` 即可授权，之后通过长期 auth token（由 `va_owner` cookie 承载）访问 API。详见 [认证与访问控制](Authentication-CN)。
+保护公网隧道访问的配对码门控。Loopback 主机（`localhost`、`127.0.0.1`、`::1`）无需配对。公网浏览器拿到 6 位配对码后，用户在任意已连接的 IM 发送 `/pair <code>` 即可授权，之后通过长期 auth token（由 `va_owner` cookie 承载）访问 API。详见 [认证与访问控制](Authentication-CN)。
 
 ## 插件架构
 
@@ -110,21 +127,24 @@
 
 ### 桌面端（Tauri）
 
-三个页签：
+主要区域：
 
-- **引导** — 首次启动向导：Agent、频道、隧道、工作空间
-- **Services** — 所有运行服务（Agent、频道、隧道、预览）的监控
+- **引导** — 首次启动向导：Quick Launch、频道、隧道、安装任务
+- **Launch** — 直接启动 CLI、保存 API profile、选择终端、选择 workspace、设置 Quick Launch 默认值
+- **Status** — Agent、频道、隧道的运行状态监控
+- **Previews** — 活跃实时预览会话
 - **工作空间** — 工作空间路径管理与默认设置
 
 系统托盘图标提供快捷操作，无需打开主窗口。
 
 ### Web 控制台
 
-默认地址 `http://127.0.0.1:12358`，提供：
+打包应用默认地址为 `http://127.0.0.1:12358/va/`。开发 Web 前端时，`http://127.0.0.1:5180/va/` 是 Vite 开发服务，并代理到 `12358` 后端。提供：
 
 - **Web Terminal** — 浏览器里的完整 shell，移动端内置命令面板，可选搭配 tmux
 - **实时预览** — 查看 Agent 打开的任意 Preview URL
 - **Web Chat** — 与当前 Agent 的交互式聊天，支持流式输出、thinking、tool-use 块
+- **Profile terminal launch** — 在浏览器 PTY 中启动直接 CLI 或已保存 profile
 
 启用隧道后，控制台及其内部入口都可通过公网隧道 URL 访问，由配对码 Auth 层守卫。
 

@@ -2,6 +2,8 @@
 
 When you expose VibeAround through a tunnel, the public URL for the Web Terminal, Live Preview, and web dashboard would otherwise be reachable by anyone who gets hold of it. VibeAround gates these surfaces behind a **pairing-code auth flow** so the URLs stay public but only you can unlock the browser.
 
+Local loopback access is different: `localhost`, `127.0.0.1`, and `::1` are treated as trusted and do not require pairing.
+
 This page covers how the flow works, where the state lives, and what to do when something goes wrong.
 
 ## How it works
@@ -39,7 +41,7 @@ Browser                    Runtime (pair.rs)             Any IM
   │  Authorization header.         │                        │
 ```
 
-1. **Browser visits a protected URL** — Web Terminal, Live Preview, or the web dashboard. The frontend detects no valid `va_owner` cookie and calls `POST /va/api/pair/start`.
+1. **Browser visits a protected public URL** — Web Terminal, Live Preview, or the web dashboard through a tunnel. The frontend detects no valid `va_owner` cookie and calls `POST /va/api/pair/start`.
 2. **Runtime generates a one-time code** — a 6-digit numeric code plus an opaque session ID (`sid`). The code is valid for 1 minute.
 3. **Browser shows the code to the user** — the user reads the code off the screen.
 4. **User sends `/pair <code>` in any connected IM** — the pairing command is a VibeAround system command handled by the Runtime, not forwarded to the agent.
@@ -50,13 +52,15 @@ Browser                    Runtime (pair.rs)             Any IM
 
 ## Surfaces protected by the pairing gate
 
-The pairing flow guards:
+The pairing flow guards public, non-loopback access to:
 
 - **Web Terminal** — opening a shell pane, attaching to tmux, sending input
 - **Live Preview** — the cookie proxy that fronts preview URLs
 - **Web dashboard** — all API routes under `/va/api/`
 
 `/va/api/pair/start` and `/va/api/pair/status` are intentionally unauthenticated; they're what lets the browser bootstrap the pairing.
+
+Loopback dashboard access on `localhost`, `127.0.0.1`, or `::1` bypasses the pairing gate.
 
 ## `/pair` command
 
@@ -102,16 +106,16 @@ Proper per-token revocation is a planned improvement.
 - The code expired (1-minute window) — refresh the browser page to get a new code.
 - You used an old code from a previous attempt — the most recently shown code is the one to use.
 
-### I want to access Web Terminal from an IM-only setup
+### I want to access Web Terminal without IM
 
-The pairing flow requires **one** connected IM channel for `/pair`. If you have no IM configured, use the desktop app — it can authorize the browser directly without pairing.
+Use the local dashboard URL: `http://127.0.0.1:12358/va/`. Loopback access is trusted and does not need `/pair`. A public tunnel URL still needs one connected IM channel for `/pair`.
 
 ### The cookie keeps getting wiped
 
 `va_owner` is `HttpOnly; SameSite=Lax`. It will be dropped by:
 
 - The browser clearing site data
-- Switching between the local URL (`127.0.0.1:12358`) and the tunnel URL — they're separate origins, so each needs its own pairing
+- Switching between different tunnel hostnames — they are separate origins, so each stores its own cookie
 
 ## Related pages
 

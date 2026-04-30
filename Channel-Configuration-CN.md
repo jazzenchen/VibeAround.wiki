@@ -29,7 +29,7 @@
 
 每个启用的频道，Runtime 期望找到插件入口：
 
-- `src/plugins/<channel>/dist/main.js`（内置）
+- `src/plugins/<channel>/dist/main.js`（本地开发 checkout）
 - `~/.vibearound/plugins/<channel>/dist/main.js`（用户安装）
 
 只要 `channels` 下存在对应配置且凭证有效，频道即视为启用，不需要单独的 `enabled` 开关。
@@ -241,22 +241,6 @@ Bot 仅在被 **@ 提及** 时响应。被提及的每个 Discord 频道会成�
 
 在 QQ 频道的子频道内仅发送。
 
-## WhatsApp
-
-> **状态：不可用。** Baileys v7 存在上游 Bug，设备配对无法完成，详见 [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)。
-
-**必填字段**：无（运行时通过配对码鉴权）
-
-```json
-{
-  "channels": {
-    "whatsapp": {
-      "verbose": { "show_thinking": false, "show_tool_use": false }
-    }
-  }
-}
-```
-
 ## WebSocket（内置）
 
 `ws` 频道是 Web 控制台的 Web Chat 使用的内置 WebSocket 频道，属于 Rust Runtime 而非插件，但 verbose 可配置：
@@ -286,7 +270,7 @@ Bot 仅在被 **@ 提及** 时响应。被提及的每个 Discord 频道会成�
 
 1. `~/.vibearound/settings.json` 中是否配置了该频道？
 2. 必填凭证是否存在且有效？
-3. `~/.vibearound/plugins/<channel>/dist/main.js`（或 `src/plugins/` 下的内置版本）是否存在？
+3. `~/.vibearound/plugins/<channel>/dist/main.js`（或 `src/plugins/` 下的本地开发版本）是否存在？
 4. 是频道启动问题，还是会话路由问题？
 5. Discord：是否开启了 Message Content Intent？
 6. 飞书：事件订阅是否已配置且可达？

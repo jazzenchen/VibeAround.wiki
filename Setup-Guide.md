@@ -1,54 +1,101 @@
 # Setup Guide
 
-## Prerequisites
+## Installation options
 
-| Dependency | Minimum version | Notes |
+Pick the path that matches what you are doing:
+
+- **Desktop user** — download the prebuilt app for your OS from the [Releases page](https://github.com/jazzenchen/VibeAround/releases).
+- **Source developer** — install Rust, Bun, and Node.js, then run the Tauri dev stack from `src/`.
+- **Plugin developer** — also work with the channel plugin repositories and the npm SDK.
+
+Prebuilt packages currently cover:
+
+| OS | Package | Notes |
 |---|---|---|
-| Rust | 1.82+ | Compiles the core server and desktop shell |
-| Node.js | 20+ | Runs channel plugins and provides `npm` for plugin installs |
-| Bun | 1.3+ | Web UI build and plugin dev scripts |
+| macOS | DMG | Apple Silicon build |
+| Windows | x64 setup / MSI | Installs the desktop app |
+| Linux / Ubuntu | x64 AppImage / deb | AppImage can be run directly; deb installs through the system package manager |
 
-On macOS, also run `xcode-select --install` once.
+Each agent still needs its own CLI credentials or login. VibeAround can install some ACP adapters on first use, but it does not replace vendor authentication.
 
-If you don't have them yet, follow the official install guides: [Rust](https://rust-lang.org/tools/install/), [Bun](https://bun.com/), [Node.js](https://nodejs.org/en/download/).
+## Runtime prerequisites
 
-Each agent you enable also needs its own CLI installed. npm-distributed agents (Claude Code, Codex, Qwen Code, Kiro CLI) are auto-installed on first use. See [Supported Agents](Supported-Agents) for the full list and invocations.
+For the prebuilt app:
 
-## Install
+- **Node.js 24 LTS recommended** — used for channel plugins and npm-installed ACP adapters; Node 20+ may work, but 24 is the current documented target.
+- **Agent CLIs / logins** — install or log in to the agent providers you plan to use. See [Supported Agents](Supported-Agents).
+- **Channel credentials** — bot tokens, app credentials, or QR login depending on the IM channel.
 
-### From a prebuilt DMG (macOS)
+For source development:
 
-Download the latest DMG from the [Releases page](https://github.com/jazzenchen/VibeAround/releases) and drag the app into `/Applications`. First launch opens the onboarding wizard.
+| Dependency | Version | Notes |
+|---|---|---|
+| Rust | 1.82+ | Compiles `core`, `server`, and the Tauri shell |
+| Bun | 1.3+ | Runs the JS workspace and Vite builds |
+| Node.js | 24 LTS recommended | Provides `node` and `npm` for plugin and ACP installs |
 
-### Build from source (macOS / Linux / Windows)
+On macOS, also run `xcode-select --install` once. On Linux, install the WebKitGTK/Tauri system dependencies required by your distro.
+
+## Install prebuilt packages
+
+### macOS
+
+Download the latest DMG from the Releases page, open it, and drag VibeAround into `/Applications`. First launch opens the onboarding wizard.
+
+### Windows
+
+Download either the setup executable or MSI from the Releases page and run it. First launch opens the onboarding wizard.
+
+### Linux / Ubuntu
+
+Use either package:
+
+```bash
+chmod +x VibeAround_*_amd64.AppImage
+./VibeAround_*_amd64.AppImage
+```
+
+or:
+
+```bash
+sudo apt install ./VibeAround_*_amd64.deb
+```
+
+## Run from source
 
 ```bash
 cd src
 bun install
-bun run prebuild
 bun run dev
 ```
 
-This compiles the Rust core, builds the web UI, builds bundled channel plugins, and launches the Tauri desktop app in dev mode.
+`bun run dev` starts the Tauri desktop app in development mode. The desktop UI runs on Vite, and the Rust daemon listens on `http://127.0.0.1:12358`.
 
-Prebuilt binaries currently ship only for macOS. Linux and Windows users can still build from source — contributions for cross-platform CI are very welcome.
+When you are editing the browser dashboard specifically, run its Vite server too:
 
-See [Build and Packaging](Build-and-Packaging) for packaging, release, and plugin build detail.
+```bash
+cd src
+bun run web:dev
+```
+
+Then open `http://127.0.0.1:5180/va/`. Port `5180` is only the web dev server; it proxies API and WebSocket calls to the backend on `12358`.
+
+See [Build and Packaging](Build-and-Packaging) for source build and packaging details.
 
 ## First-run onboarding
 
 On first launch the desktop app runs an onboarding wizard:
 
-1. **Agents** — choose which agents to enable and pick a default. Options: Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, Qwen Code, OpenCode.
-2. **Channels** — configure IM channel plugins you want active (Telegram, Feishu, Discord, Slack, WeChat, DingTalk, WeCom, QQ Bot). Each channel has its own auth flow (bot tokens, app credentials, QR login).
-3. **Tunnel** — select a tunnel provider (ngrok, localtunnel, Cloudflare) to expose the web terminal and live preview to your phone or any browser, or choose "None" to keep everything on localhost.
-4. **Workspace** — the default workspace is created automatically at `~/.vibearound/workspaces/{agent}-default`. You can add custom paths later from the Workspaces tab.
+1. **Quick Launch** — choose enabled agents, pick a default, and optionally create API profiles for provider-backed launches.
+2. **Channels** — configure IM plugins you want active: Telegram, Feishu/Lark, Discord, Slack, WeChat, DingTalk, WeCom, or QQ Bot.
+3. **Tunnel** — select ngrok, localtunnel, Cloudflare, or "None". Tunnels expose the web dashboard and previews beyond localhost.
+4. **Confirm** — install required integrations, channel plugins, MCP entries, and skills.
 
-After onboarding, the desktop app switches to the Services tab and starts all configured services.
+After onboarding, the desktop app starts the configured services. Use **Launch** for CLI launches and API profiles, **Status** for runtime state, **Previews** for active preview links, and **Workspaces** for project paths.
 
 ## Securing public URLs
 
-If you enable a tunnel, the web terminal and live preview URLs are gated by a pairing code. On first visit, the browser shows a 6-digit code; send `/pair <code>` to any connected IM to authorize the browser. See [Authentication](Authentication) for the full flow.
+Local browser access on `localhost`, `127.0.0.1`, and `::1` does not require pairing. If you enable a tunnel, public dashboard and preview URLs are gated by a pairing code. On first public visit, the browser shows a 6-digit code; send `/pair <code>` to any connected IM to authorize that browser. See [Authentication](Authentication) for the full flow.
 
 ## Post-setup configuration
 
@@ -58,16 +105,20 @@ All runtime config lives in `~/.vibearound/settings.json`. The desktop app write
 
 Channel plugins are discovered from two locations:
 
-1. **Bundled plugins** — `src/plugins/<name>/` (shipped with the repo)
-2. **User plugins** — `~/.vibearound/plugins/<name>/` (user-installed or onboarded)
+1. **Development plugins** — `src/plugins/<name>/` when you have plugin repositories checked out locally
+2. **User plugins** — `~/.vibearound/plugins/<name>/` installed by onboarding or added manually
 
 Each plugin directory contains a `plugin.json` manifest and a `dist/main.js` entry point. Plugins communicate with the host via ACP (JSON-RPC 2.0 over stdio).
 
 Channel plugin source repos live under the `jazzenchen/` GitHub org. The shared SDK is published to npm as [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk).
 
+### Quick Launch profiles
+
+Saved profiles live in `~/.vibearound/profiles/<id>.json`. A profile stores provider metadata, auth mode, credentials, and model/base URL overrides. Launch preferences live in `~/.vibearound/launcher.json`; rendered profile state is written under `~/.vibearound/profile-state/`.
+
 ### Workspaces
 
-The `workspaces` array holds project paths; `default_workspace` (if set) overrides per-agent resolution. Manage them through the desktop app's **Workspaces** tab.
+The `workspaces` array holds project paths; `default_workspace` (if set) becomes the launch/session working directory. When it is empty, VibeAround uses `~/.vibearound/workspaces/`. Manage paths through the desktop app's **Workspaces** tab.
 
 ### Tunnels
 
@@ -79,6 +130,9 @@ Set `tunnel.provider` in `settings.json`. Valid values: `"none"`, `"localtunnel"
 {
   "default_agent": "claude",
   "enabled_agents": ["claude", "codex", "cursor", "gemini", "kiro", "qwen-code", "opencode"],
+  "default_profiles": {
+    "codex": "openrouter-main"
+  },
   "workspaces": ["/path/to/your/project"],
   "default_workspace": "",
   "channels": {

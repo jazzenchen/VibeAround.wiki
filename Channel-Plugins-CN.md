@@ -23,7 +23,7 @@ Runtime 以子进程方式启动每个启用的插件，通过 `initialize` 握�
 
 插件从以下位置发现：
 
-1. `src/plugins/<name>/` — 随仓库分发的内置插件
+1. `src/plugins/<name>/` — 开发时使用的本地插件 checkout
 2. `~/.vibearound/plugins/<name>/` — 用户安装的插件（引导安装或手动添加）
 
 每个插件目录必须包含 `plugin.json` 清单和 `dist/main.js` 入口。
@@ -68,7 +68,6 @@ npm install @vibearound/plugin-channel-sdk
 | 钉钉 | `@vibearound/plugin-dingtalk` | dingtalk-stream | AppKey + AppSecret | 支持（流式编辑） | 可用 | [vibearound-plugin-dingtalk](https://github.com/jazzenchen/vibearound-plugin-dingtalk) |
 | 企业微信 | `@vibearound/plugin-wecom` | wechatferry / httpbot | Bot ID + Secret | 支持（流式编辑） | 可用 | [vibearound-plugin-wecom](https://github.com/jazzenchen/vibearound-plugin-wecom) |
 | QQ 频道 | `@vibearound/plugin-qqbot` | qq-bot-sdk | App ID + Token | 不支持（仅发送） | 可用 | [vibearound-plugin-qqbot](https://github.com/jazzenchen/vibearound-plugin-qqbot) |
-| WhatsApp | `@vibearound/plugin-whatsapp` | baileys | Pairing code | 不支持 | 上游阻塞 | [vibearound-plugin-whatsapp](https://github.com/jazzenchen/vibearound-plugin-whatsapp) |
 
 ## 各插件详情
 
@@ -125,12 +124,6 @@ npm install @vibearound/plugin-channel-sdk
 - **平台 SDK**：`qq-bot-sdk`
 - **认证**：QQ 开放平台的 App ID + App Token
 - **能力**：QQ 频道子频道内仅发送
-
-### WhatsApp
-
-- **平台 SDK**：[Baileys](https://github.com/WhiskeySockets/Baileys) v7
-- **认证**：Pairing code
-- **状态**：不可用。Baileys v7 存在上游 Bug，设备配对无法完成，详见 [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)。插件代码已就绪，等待上游修复。
 
 ## 开发自己的插件
 

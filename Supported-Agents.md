@@ -4,17 +4,17 @@ VibeAround supports 7 coding agents. All communicate via [ACP (Agent Client Prot
 
 ## Agent matrix
 
-| Agent | ACP transport | Session handover | Auto-install | Status |
+| Agent | ACP transport | Session handover | Install behavior | Status |
 |---|---|---|---|---|
-| Claude Code | `claude` (npm) | ✅ | ✅ | Working |
-| Gemini CLI | `gemini --experimental-acp` | ✅ | — | Working |
-| Codex CLI | `codex acp` (npm) | ✅ | ✅ | Working |
-| Cursor CLI | `cursor-agent` | ✅ | — | Working |
-| Kiro CLI | `kiro acp` (npm) | ✅ | ✅ | Working |
-| Qwen Code | `qwen --experimental-acp` (npm) | ✅ | ✅ | Working |
-| OpenCode | `opencode acp` | ❌ | — | Working |
+| Claude Code | npm ACP adapter `@agentclientprotocol/claude-agent-acp` | ✅ | ACP adapter auto-installed; Claude login still required | Working |
+| Gemini CLI | `gemini --experimental-acp` | ✅ | Install Gemini CLI separately | Working |
+| Codex CLI | npm ACP adapter `@zed-industries/codex-acp` | ✅ | ACP adapter auto-installed; Codex login still required | Working |
+| Cursor CLI | `cursor-agent acp` | ✅ | Installer command can run if missing | Working |
+| Kiro CLI | `kiro-cli acp` | ✅ | Installer command can run if missing | Working |
+| Qwen Code | `qwen --acp` | ✅ | Install Qwen Code separately | Working |
+| OpenCode | `opencode acp` | ❌ | Install OpenCode separately | Working |
 
-**Auto-install** — npm-distributed agents are installed automatically into `~/.vibearound/plugins/` on first use. Native agents (Gemini CLI, Cursor CLI, OpenCode) must be installed separately using their own distribution channels.
+**Install behavior** — VibeAround can install ACP adapters or run registered installer commands when needed, but each agent's own account/login/token still belongs to that agent.
 
 **Session handover** — whether the agent's session ID can be exported and resumed in another surface. See [Operational Semantics](Operational-Semantics) for the mechanism.
 
@@ -23,7 +23,7 @@ VibeAround supports 7 coding agents. All communicate via [ACP (Agent Client Prot
 All agents are started through `StdioAcpProvider`, which:
 
 1. Resolves the agent configuration from the agent registry.
-2. For npm-based agents, checks `~/.vibearound/plugins/node_modules/.bin/` for the installed binary and auto-runs `npm install` if missing.
+2. For npm-based ACP adapters, checks `~/.vibearound/plugins/node_modules/.bin/` and auto-runs `npm install` if missing.
 3. Resolves the workspace directory via `resolve_workspace(agent_kind)`.
 4. Spawns the agent as a subprocess with stdin/stdout wired for ACP (JSON-RPC 2.0).
 5. Creates an `ACPPod` in the ACP hub to hold per-route state.
@@ -66,6 +66,7 @@ Integrations are written on every startup for enabled agents, removed when an ag
 | Skill | Purpose |
 |---|---|
 | `vibearound` | Session handover and workspace commands |
+| `va-session` | Resolve the current session ID for preview/handover helpers |
 | `va-preview` | Start live preview for a dev server (returns shareable URL) |
 | `va-md-preview` | Start markdown file preview (returns shareable URL) |
 
@@ -73,6 +74,7 @@ Integrations are written on every startup for enabled agents, removed when an ag
 
 | Tool | Description |
 |---|---|
+| `get_session_id` | Resolve the current VibeAround session ID from channel/chat metadata |
 | `prepare_handover` | Export session for pickup in IM |
 | `register_workspace` | Register a workspace directory |
 | `preview` | Start live preview for a dev server (returns shareable URL) |
@@ -82,13 +84,13 @@ Integrations are written on every startup for enabled agents, removed when an ag
 
 | Agent | MCP config location | Skill files |
 |---|---|---|
-| Claude Code | `~/.claude.json` | `~/.claude/skills/vibearound/SKILL.md` |
-| Gemini CLI | `~/.gemini/settings.json` | — |
-| Codex CLI | `~/.codex/config.toml` | — |
-| Cursor CLI | `~/.cursor/cli-config.json` | — |
-| Kiro CLI | `~/.kiro/settings.json` | — |
-| Qwen Code | `~/.qwen/settings.json` | — |
-| OpenCode | `~/.config/opencode/config.json` | — |
+| Claude Code | `~/.claude.json` and legacy `~/.claude/settings.json` | `~/.claude/skills/vibearound/SKILL.md` |
+| Gemini CLI | `~/.gemini/settings.json` | `~/.gemini/skills/vibearound/SKILL.md` |
+| Codex CLI | `~/.codex/config.toml` | `~/.codex/skills/vibearound/SKILL.md` |
+| Cursor CLI | `~/.cursor/mcp.json` | `~/.cursor/rules/vibearound.mdc` |
+| Kiro CLI | `~/.kiro/settings/mcp.json` | `~/.kiro/steering/vibearound.md` |
+| Qwen Code | `~/.qwen/settings.json` | `~/.qwen/skills/vibearound/SKILL.md` |
+| OpenCode | — | — |
 
 ## Default agent configuration
 

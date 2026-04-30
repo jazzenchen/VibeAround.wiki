@@ -3,27 +3,43 @@
 VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下入口访问：
 
 - **桌面应用**（Tauri）— 安装配置与服务管理
-- **Web 控制台** — Web Terminal、实时预览、Web Chat
+- **Web 控制台** — Web Terminal、Web Chat、实时预览、可带 profile 的终端启动
 - **IM 频道插件**（Telegram、飞书、Discord、Slack、微信、钉钉、企业微信、QQ 频道）
 
 日常使用中最常用的两条入口是 **任意 IM** 和 **Web Terminal**，两者访问的都是同一个本地 Agent、同一个 workspace。按场景选择即可。
 
 ## 桌面应用（Tauri）
 
-主要的安装与运行时控制入口。它不取代日常工作入口，而是用来安装插件、管理凭证、监控服务的地方。
+主要的安装与运行时控制入口。它不取代日常工作入口，而是用来创建 profile、启动 CLI、管理凭证、监控服务的地方。
 
-### 引导页签
+### 引导
 
 首次启动时显示。流程：
 
 - 启用 Agent 并设置默认 Agent（Claude Code、Codex CLI、Cursor CLI、Gemini CLI、Kiro CLI、Qwen Code、OpenCode）
+- 可选创建 Quick Launch 使用的 API profile
 - 配置频道插件（每个频道有各自的鉴权方式：Bot Token、应用凭证、二维码登录）
 - 选择隧道后端（ngrok、localtunnel、Cloudflare），或选择 "None"
 - 复核工作空间配置
 
-### Services 页签
+### Launch 页签
 
-引导完成后的默认视图。展示所有运行服务（Agent、频道插件、隧道、预览）的状态，可以在这里启动 / 停止 / 监控。
+桌面端的日常启动入口：
+
+- 从配置好的 workspace 直接启动支持的 CLI
+- 为 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Gemini、Azure OpenAI 或自定义 endpoint 保存 API profile
+- 为每个支持的 Agent 选择默认 Quick Launch profile
+- 在支持的平台选择拉起的终端应用（macOS 的 Terminal.app / iTerm2，Windows 的 PowerShell / Command Prompt）
+
+带 profile 的启动目标目前覆盖 Claude Code、Codex、Gemini CLI 与 OpenCode，具体取决于 provider 支持的 API 类型。
+
+### Status 页签
+
+展示 Agent、频道插件、隧道等运行状态。可在这里查看连接状态并刷新 runtime 状态。
+
+### Previews 页签
+
+列出由 Agent 或 MCP 工具创建的实时预览会话，方便从桌面端重新打开或检查预览 URL。
 
 ### 工作空间页签
 
@@ -42,7 +58,9 @@ VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下�
 
 ## Web 控制台
 
-默认地址 `http://127.0.0.1:12358`。启用隧道后同时可通过公网 URL 访问（详见 [隧道配置](Tunnel-Configuration-CN)），并由配对码 Auth 层守卫（详见 [认证与访问控制](Authentication-CN)）。
+打包应用默认在 `http://127.0.0.1:12358/va/` 提供 Web 控制台。开发 Web 前端时，Vite 会在 `http://127.0.0.1:5180/va/` 提供同一个控制台，并把 API 与 WebSocket 代理到 `12358` 后端。
+
+启用隧道后同时可通过公网 URL 访问（详见 [隧道配置](Tunnel-Configuration-CN)），并由配对码 Auth 层守卫（详见 [认证与访问控制](Authentication-CN)）。`localhost`、`127.0.0.1`、`::1` 本地访问不需要配对。
 
 ### Web Terminal
 
@@ -51,6 +69,7 @@ VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下�
 - 标准 xterm 兼容渲染
 - 移动端内置命令面板，`ESC`、`Ctrl`、方向键、Tab 等特殊按键一键输入 — 手机上也能流畅使用
 - 可选搭配 tmux — 关闭浏览器后会话依然保留
+- 可直接在浏览器 PTY 中启动配置好的 CLI 和已保存 profile
 
 tmux 部分详见 [Tmux 指南](Tmux-Guide-CN)。
 
@@ -88,7 +107,6 @@ tmux 部分详见 [Tmux 指南](Tmux-Guide-CN)。
 | 钉钉 | AppKey + Secret | ✅ | ✅ | ✅ | 可用 |
 | 企业微信 | Bot ID + Secret | ✅ | ✅ | ✅ | 可用 |
 | QQ 频道 | App ID + Token | ✅ | ✅ | ❌（仅发送） | 可用 |
-| WhatsApp | Pairing code | ✅ | ✅ | ❌ | 上游阻塞 |
 
 ### 能力差异
 
@@ -100,7 +118,7 @@ tmux 部分详见 [Tmux 指南](Tmux-Guide-CN)。
 
 ## 移动端
 
-Web 控制台是响应式的，可以在手机浏览器上正常工作。配合隧道 URL（配对码鉴权保护）时，就是一套移动端友好的 Web Terminal、实时预览与 Web Chat 入口。VibeAround 没有独立的原生 App — 浏览器入口已覆盖使用场景，IM 入口承担聊天式交流。
+Web 控制台是响应式的，可以在手机浏览器上正常工作。配合隧道 URL（配对码鉴权保护）时，就是一套移动端友好的 Web Terminal、实时预览与 Web Chat 入口。VibeAround 没有独立的原生 App — 浏览器入口覆盖终端/预览场景，IM 入口承担聊天式交流。
 
 ## 相关页面
 

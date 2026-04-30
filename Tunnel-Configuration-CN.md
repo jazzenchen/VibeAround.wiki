@@ -18,7 +18,7 @@
 
 | 后端 | Key | 适用场景 |
 |---|---|---|
-| None（禁用） | `"none"` | 仅本地使用、可信局域网 |
+| None（禁用） | `"none"` | 仅本机使用 |
 | Localtunnel | `"localtunnel"` | 快速测试，无需账号 |
 | Ngrok | `"ngrok"` | 托管、稳定、基于 Token |
 | Cloudflare Tunnel | `"cloudflare"` | 长期运行、自定义域名、始终在线 |
@@ -35,7 +35,7 @@
 }
 ```
 
-也可以在桌面端引导中选择，或在 Services 页签切换。
+也可以在桌面端引导中选择，或在 Status 页签切换。
 
 ## None（禁用）
 
@@ -47,7 +47,7 @@
 }
 ```
 
-不启动任何隧道进程，Web 入口仅在 `http://127.0.0.1:12358` 可达。适合可信局域网或仅通过 IM 远程访问的场景。
+不启动任何隧道进程，Web 入口仅在本机 loopback 可达，例如 `http://127.0.0.1:12358/va/`。适合只在同一台机器上使用浏览器，或远程只依赖 IM 频道的场景。
 
 ## Localtunnel
 
@@ -109,7 +109,7 @@ Runtime 在向外发放 URL（Web Terminal、实时预览等）时，base 按以
 
 1. 若 `settings.json` 设置了 `preview_base_url`，使用该值
 2. 否则使用当前隧道的公网 URL
-3. 否则回退到 `http://127.0.0.1:12358`（本地）
+3. 否则回退到 `http://127.0.0.1:12358`（本机 loopback）
 
 只有在你希望 Runtime 经由特定外部域名分发 URL 时才需要设置 `preview_base_url` — 例如用自己的反向代理在前面套一层 VibeAround。
 
@@ -117,7 +117,7 @@ Runtime 在向外发放 URL（Web Terminal、实时预览等）时，base 按以
 
 选择后端：
 
-- **仅可信局域网** → `"none"`
+- **仅本机浏览器** → `"none"`
 - **临时分享，不在乎 URL 稳定性** → `"localtunnel"`
 - **方便 + 稳定** → `"ngrok"`（带 Auth Token）
 - **长期运行、自定义域名** → `"cloudflare"`

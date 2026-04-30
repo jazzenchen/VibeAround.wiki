@@ -23,7 +23,7 @@ The runtime spawns each enabled plugin as a child process, passes its configurat
 
 Plugins are discovered from:
 
-1. `src/plugins/<name>/` — bundled plugins that ship with the repo
+1. `src/plugins/<name>/` — local plugin checkouts used during development
 2. `~/.vibearound/plugins/<name>/` — user-installed plugins (onboarding-installed or manually added)
 
 Each plugin directory must contain a `plugin.json` manifest and a `dist/main.js` entry point.
@@ -68,7 +68,6 @@ Plugins support the VibeAround system command set (`/help`, `/new`, `/switch`, `
 | DingTalk | `@vibearound/plugin-dingtalk` | dingtalk-stream | AppKey + AppSecret | Yes (streaming edits) | Working | [vibearound-plugin-dingtalk](https://github.com/jazzenchen/vibearound-plugin-dingtalk) |
 | WeCom | `@vibearound/plugin-wecom` | wechatferry / httpbot | Bot ID + Secret | Yes (streaming edits) | Working | [vibearound-plugin-wecom](https://github.com/jazzenchen/vibearound-plugin-wecom) |
 | QQ Bot | `@vibearound/plugin-qqbot` | qq-bot-sdk | App ID + Token | No (send-only) | Working | [vibearound-plugin-qqbot](https://github.com/jazzenchen/vibearound-plugin-qqbot) |
-| WhatsApp | `@vibearound/plugin-whatsapp` | baileys | Pairing code | No | Blocked upstream | [vibearound-plugin-whatsapp](https://github.com/jazzenchen/vibearound-plugin-whatsapp) |
 
 ## Per-plugin details
 
@@ -125,12 +124,6 @@ Plugins support the VibeAround system command set (`/help`, `/new`, `/switch`, `
 - **Platform SDK**: `qq-bot-sdk`
 - **Auth**: App ID + App Token from the QQ Open Platform
 - **Capabilities**: send-only within QQ guild channels
-
-### WhatsApp
-
-- **Platform SDK**: [Baileys](https://github.com/WhiskeySockets/Baileys) v7
-- **Auth**: Pairing code
-- **Status**: NOT FUNCTIONAL. Baileys v7 has an upstream bug that prevents device linking from completing — see [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422). The plugin is ready; pairing does not complete.
 
 ## Building your own plugin
 

@@ -14,6 +14,9 @@ The desktop app's onboarding wizard and Workspaces tab write to this file. You c
 {
   "default_agent": "claude",
   "enabled_agents": ["claude", "codex", "cursor", "gemini", "kiro", "qwen-code", "opencode"],
+  "default_profiles": {
+    "codex": "openrouter-main"
+  },
   "workspaces": ["/path/to/project-a", "/path/to/project-b"],
   "default_workspace": "/path/to/project-a",
   "channels": {
@@ -82,7 +85,8 @@ The desktop app's onboarding wizard and Workspaces tab write to this file. You c
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `default_agent` | string | `"claude"` | Agent used when starting new sessions |
-| `enabled_agents` | string[] | `["claude"]` | List of agent kinds available for selection. Valid values: `claude`, `codex`, `cursor`, `gemini`, `kiro`, `qwen-code`, `opencode` |
+| `enabled_agents` | string[] | all registered agents | List of agent kinds available for selection. Valid values: `claude`, `codex`, `cursor`, `gemini`, `kiro`, `qwen-code`, `opencode` |
+| `default_profiles` | object | `{}` | Optional map of agent id to saved profile id for Quick Launch and profile-aware sessions |
 
 ### Workspaces
 
@@ -93,12 +97,12 @@ The desktop app's onboarding wizard and Workspaces tab write to this file. You c
 
 **How workspace resolution works:**
 
-1. If `default_workspace` is set and non-empty, all agents use that directory.
-2. Otherwise, each agent gets its own default directory at `~/.vibearound/workspaces/<agent-kind>-default/`.
+1. If `default_workspace` is set and non-empty, sessions and launches use that directory.
+2. Otherwise, VibeAround uses the built-in workspace root at `~/.vibearound/workspaces/`.
 
 The built-in workspaces directory (`~/.vibearound/workspaces/`) is always included in the list of available workspaces, in addition to any user-added paths.
 
-**Desktop UI**: the Workspaces tab (toggled via "VibeAround | Workspaces" at the top of the UI) lets you add project folders, remove them, and set the default.
+**Desktop UI**: the Workspaces tab lets you add project folders, remove them, and set the default.
 
 **Backward compatibility**: if the old `working_dir` field is present and the new `workspaces` / `default_workspace` fields are absent, `working_dir` is treated as `default_workspace`.
 
@@ -119,7 +123,6 @@ See [Channel Configuration](Channel-Configuration) for per-channel setup details
 | `dingtalk` | `app_key`, `app_secret` | DingTalk app with Stream mode enabled |
 | `wecom` | `bot_id`, `bot_secret` | WeCom custom bot |
 | `qqbot` | `app_id`, `app_token` | QQ Open Platform credentials |
-| `whatsapp` | (none) | Auth via pairing code at runtime; currently non-functional |
 
 **Verbose options** (available on all channels):
 
@@ -164,6 +167,32 @@ Setting `provider` to `"none"` disables the tunnel entirely. No tunnel process i
 
 See [Tunnel Configuration](Tunnel-Configuration) for detailed setup guides per backend.
 
+### Profiles and launcher preferences
+
+Saved API profiles are not embedded directly in `settings.json`. They live as individual files under `~/.vibearound/profiles/`.
+
+`settings.json` only stores the defaults:
+
+```json
+{
+  "default_agent": "codex",
+  "default_profiles": {
+    "codex": "openrouter-main",
+    "claude": "kimi-main"
+  }
+}
+```
+
+Related files:
+
+| Path | Purpose |
+|---|---|
+| `~/.vibearound/profiles/<id>.json` | Saved provider/profile definition and credentials |
+| `~/.vibearound/profile-state/<id>/` | Rendered config files used for a profile launch |
+| `~/.vibearound/launcher.json` | Preferred terminal app and launch workspace |
+
+The built-in provider catalog currently includes Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Google Gemini, Azure OpenAI, and Custom.
+
 ### Tmux
 
 | Field | Type | Default | Description |
@@ -186,10 +215,11 @@ Authentication state for tunneled access is not in `settings.json`. It lives und
 ~/.vibearound/
   settings.json          # main config
   auth/                  # pairing-code + owner-token data
+  launcher.json          # terminal + launch workspace preferences
+  profiles/              # saved API profiles
+    openrouter-main.json
+  profile-state/         # rendered config/env files for profile launches
   workspaces/            # built-in workspace directory
-    claude-default/      # per-agent default workspaces
-    gemini-default/
-    ...
   plugins/               # channel plugin binaries + npm-based agents
     telegram/
     feishu/
@@ -199,8 +229,9 @@ Authentication state for tunneled access is not in `settings.json`. It lives und
     dingtalk/
     wecom/
     qqbot/
-    whatsapp/
-    node_modules/        # auto-installed npm agents (claude, gemini, codex)
+    node_modules/        # auto-installed npm ACP adapters
+  logs/
+    onboarding/          # onboarding install logs
 ```
 
 ## Related pages

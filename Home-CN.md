@@ -1,18 +1,19 @@
 # VibeAround Wiki
 
-VibeAround 为本地 AI 编程 Agent（Claude Code、Codex、Cursor、Gemini CLI…）提供两种远程访问方式：在常用 IM（Telegram、Slack、飞书、Discord…）中直接对话，或通过浏览器打开 Web Terminal（可搭配 tmux）。访问的始终是同一个 Agent、同一个 workspace — 按场景选择最合适的方式。
+VibeAround 让你从熟悉的入口访问本地 AI 编程 Agent（Claude Code、Codex、Cursor、Gemini CLI...）：桌面控制台、带完整终端的浏览器控制台，以及 Telegram、Slack、飞书、Discord、微信、钉钉、企业微信、QQ 频道等 IM。底层是同一个 runtime、同一个 workspace，只是入口不同。
 
-桌面应用是一个基于 Tauri 的轻量单体应用，提供图形化的安装、凭证管理与服务管理。Agent 和 IM 频道均以插件形式按需启用。
+桌面应用是一个基于 Tauri 的轻量应用，负责引导、API profile、凭证、工作空间、隧道与服务管理。Agent 和 IM 频道都通过注册表驱动，按需启用。
 
 ## 核心能力
 
 - **在任意 IM 里和本地 Agent 对话** — 在 Telegram、Slack、飞书、Discord、微信、钉钉、企业微信、QQ 频道里直接 DM，即可完成写代码、执行命令、启动服务等完整编程流程
-- **浏览器 Web Terminal** — 完整的 shell 能力，移动端内置命令面板，可选搭配 tmux 让会话在关闭浏览器后依然保留
+- **浏览器 Web 控制台** — `/va/` 下包含 Web Terminal、Web Chat、实时预览、终端标签、profile 启动与移动端命令面板
+- **Quick Launch 与 API profile** — 可直接启动 CLI，也可带 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Gemini、Azure OpenAI 或自定义 endpoint 的凭证启动
 - **双向会话接力** — 终端中执行 `/handover`，在 IM 中执行 `/pickup <code>`，上下文随会话一起迁移
 - **对话中途切换 Agent** — `/switch claude`、`/switch codex` 等，无需重启 VibeAround
 - **实时预览** — 将开发服务器或渲染后的 Markdown/HTML 通过短时效链接分享
 - **内置隧道** — ngrok、localtunnel、Cloudflare 三种后端，免额外工具就能让 Web 入口走出 localhost
-- **配对码认证** — 通过隧道暴露的 Web Terminal 和实时预览均由配对码保护，公网 URL 仍然只属于你
+- **公网 URL 配对码认证** — `localhost` / `127.0.0.1` 本地访问直接信任；隧道 URL 需要配对
 - **多 Agent / 多频道并发** — Claude 运行在 Telegram、Codex 运行在 Slack 可同时进行，路由与会话相互独立
 - **Skill + MCP 自动注入** — 启动时将 VibeAround 的 Skill 与 MCP 端点写入已启用 Agent 的全局配置
 
@@ -34,12 +35,20 @@ VibeAround 为本地 AI 编程 Agent（Claude Code、Codex、Cursor、Gemini CLI
 | [Tmux 指南](Tmux-Guide-CN) | Web Terminal 的可选 tmux 集成 |
 | [FAQ 和故障排除](FAQ-and-Troubleshooting-CN) | 常见问题、已知限制、修复方案 |
 
+## 当前分发
+
+- **macOS** — Releases 页面提供 Apple Silicon DMG
+- **Windows** — Releases 页面提供 x64 安装包
+- **Linux / Ubuntu** — Releases 页面提供 x64 AppImage 与 deb
+- **源码构建** — macOS、Windows、Linux 均可用 Rust、Bun、Node.js 从源码运行
+
 ## 已知限制
 
-- **预编译版本仅 macOS** — 代码库支持在 Linux 和 Windows 上构建，但目前只发布 macOS DMG。欢迎贡献跨平台 CI
-- **WhatsApp 插件被上游阻塞** — Baileys v7 设备配对存在上游 Bug（[WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)），插件代码已完成但无法完成配对
+- **macOS Intel 目前需要源码构建** — 公开发布的 macOS DMG 是 Apple Silicon 版本
+- **Linux Quick Launch 有限制** — Linux 包可以运行应用和后端，但桌面终端拉起目前主要实现于 macOS 和 Windows
 - **会话不持久化** — Agent 会话保存在内存中，VibeAround 重启后丢失
 - **切换 Agent 会重置上下文** — `/switch` 会启动全新的 Agent，旧上下文不会传递
+- **公网 Web 访问需要隧道与配对** — 本地 `localhost` / `127.0.0.1` 访问直接信任；公网隧道域名按浏览器配对
 
 ## English pages
 

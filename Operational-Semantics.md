@@ -27,21 +27,11 @@ Agent sessions live in memory. They are lost on VibeAround restart. Persistence 
 When an agent session starts, the host resolves a workspace via `resolve_workspace(agent_kind)`:
 
 1. If `default_workspace` is set in `settings.json`, use it directly.
-2. Otherwise, use the auto-generated path: `~/.vibearound/workspaces/{agent_kind}-default`.
+2. Otherwise, use the built-in workspace root: `~/.vibearound/workspaces/`.
 
 The `workspaces` array in `settings.json` holds all configured workspace paths (built-in and user-added). The desktop Workspaces tab writes to this list and to the `default_workspace` field.
 
-### Default workspace paths
-
-| Agent | Default workspace |
-|---|---|
-| Claude Code | `~/.vibearound/workspaces/claude-default` |
-| Gemini CLI | `~/.vibearound/workspaces/gemini-default` |
-| Codex CLI | `~/.vibearound/workspaces/codex-default` |
-| Cursor CLI | `~/.vibearound/workspaces/cursor-default` |
-| Kiro CLI | `~/.vibearound/workspaces/kiro-default` |
-| Qwen Code | `~/.vibearound/workspaces/qwen-code-default` |
-| OpenCode | `~/.vibearound/workspaces/opencode-default` |
+`~/.vibearound/workspaces/` is created automatically and always appears as a built-in option. User-added paths are additional choices, not replacements.
 
 ## Agent switching
 
@@ -63,7 +53,7 @@ Handover moves a live coding session between a terminal-based agent and a VibeAr
 4. The user pastes the pickup command into any connected IM channel or into web chat.
 5. The new surface resumes the session with full agent context — the originating Agent's own session ID is reused across the bridge.
 
-This works because we don't shuffle internal state around — we reuse the agent's own notion of a session. Supported for agents with a resumable session handle (Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, Qwen Code). OpenCode does not currently expose one.
+This works because VibeAround does not shuffle internal agent state around — it reuses the agent's own notion of a session. Supported for agents with a resumable session handle (Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, Qwen Code). OpenCode does not currently expose one.
 
 ## Slash commands
 

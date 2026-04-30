@@ -14,6 +14,9 @@
 {
   "default_agent": "claude",
   "enabled_agents": ["claude", "codex", "cursor", "gemini", "kiro", "qwen-code", "opencode"],
+  "default_profiles": {
+    "codex": "openrouter-main"
+  },
   "workspaces": ["/path/to/project-a", "/path/to/project-b"],
   "default_workspace": "/path/to/project-a",
   "channels": {
@@ -82,23 +85,24 @@
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `default_agent` | string | `"claude"` | 新会话默认使用的 Agent |
-| `enabled_agents` | string[] | `["claude"]` | 可供选择的 Agent 列表。合法值：`claude`、`codex`、`cursor`、`gemini`、`kiro`、`qwen-code`、`opencode` |
+| `enabled_agents` | string[] | 全部已注册 Agent | 可供选择的 Agent 列表。合法值：`claude`、`codex`、`cursor`、`gemini`、`kiro`、`qwen-code`、`opencode` |
+| `default_profiles` | object | `{}` | 可选的 agent id 到已保存 profile id 映射，用于 Quick Launch 和带 profile 的会话 |
 
 ### Workspaces
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `workspaces` | string[] | `[]` | 用户添加的项目目录路径 |
-| `default_workspace` | string | `""` | 默认工作空间的覆盖。为空时每个 Agent 使用 `~/.vibearound/workspaces/<agent-kind>-default/` |
+| `default_workspace` | string | `""` | 默认工作空间的覆盖。为空时使用 `~/.vibearound/workspaces/` |
 
 **工作空间解析：**
 
-1. 若 `default_workspace` 非空，所有 Agent 使用该路径。
-2. 否则每个 Agent 使用自己的默认目录：`~/.vibearound/workspaces/<agent-kind>-default/`。
+1. 若 `default_workspace` 非空，会话和启动使用该路径。
+2. 否则 VibeAround 使用内置工作空间根目录：`~/.vibearound/workspaces/`。
 
 内置工作空间目录（`~/.vibearound/workspaces/`）始终在可用列表中，和用户添加的路径共存。
 
-**桌面 UI**：通过顶部的 "VibeAround | Workspaces" 切换到工作空间页签，可以添加 / 删除路径和设置默认。
+**桌面 UI**：Workspaces 页签可以添加 / 删除路径和设置默认。
 
 **向后兼容**：若旧的 `working_dir` 字段存在且新的 `workspaces` / `default_workspace` 均缺失，`working_dir` 会被视为 `default_workspace`。
 
@@ -119,7 +123,6 @@
 | `dingtalk` | `app_key`、`app_secret` | 开启 Stream 模式的钉钉应用 |
 | `wecom` | `bot_id`、`bot_secret` | 企业微信自建机器人 |
 | `qqbot` | `app_id`、`app_token` | QQ 开放平台凭证 |
-| `whatsapp` | （无） | 运行时配对码鉴权；当前不可用 |
 
 **Verbose 选项**（所有频道通用）：
 
@@ -164,6 +167,32 @@ Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露�
 
 各后端的详细配置见 [隧道配置](Tunnel-Configuration-CN)。
 
+### Profiles 与启动偏好
+
+已保存的 API profile 不直接嵌在 `settings.json` 中，而是以独立文件保存在 `~/.vibearound/profiles/`。
+
+`settings.json` 只保存默认映射：
+
+```json
+{
+  "default_agent": "codex",
+  "default_profiles": {
+    "codex": "openrouter-main",
+    "claude": "kimi-main"
+  }
+}
+```
+
+相关文件：
+
+| 路径 | 作用 |
+|---|---|
+| `~/.vibearound/profiles/<id>.json` | 已保存的 provider/profile 定义与凭证 |
+| `~/.vibearound/profile-state/<id>/` | profile 启动时渲染出的配置文件 |
+| `~/.vibearound/launcher.json` | 首选终端应用与启动 workspace |
+
+内置 provider catalog 目前包含 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Google Gemini、Azure OpenAI 和 Custom。
+
 ### Tmux
 
 | 字段 | 类型 | 默认值 | 说明 |
@@ -186,10 +215,11 @@ Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露�
 ~/.vibearound/
   settings.json          # 主配置
   auth/                  # 配对码 + owner token 数据
+  launcher.json          # 终端 + 启动 workspace 偏好
+  profiles/              # 已保存 API profiles
+    openrouter-main.json
+  profile-state/         # profile 启动时渲染出的配置/env 文件
   workspaces/            # 内置工作空间目录
-    claude-default/      # 每个 Agent 的默认工作空间
-    gemini-default/
-    ...
   plugins/               # 频道插件二进制
     telegram/
     feishu/
@@ -199,8 +229,9 @@ Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露�
     dingtalk/
     wecom/
     qqbot/
-    whatsapp/
-    node_modules/        # 自动安装的 npm Agent（claude、gemini、codex）
+    node_modules/        # 自动安装的 npm ACP adapters
+  logs/
+    onboarding/          # 引导安装日志
 ```
 
 ## 相关页面

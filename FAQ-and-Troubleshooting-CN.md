@@ -6,18 +6,18 @@
 
 **现象**：`settings.json` 中已配置频道，但插件未启动或报错找不到文件。
 
-**原因**：Runtime 期望插件入口位于 `src/plugins/<channel>/dist/main.js`（内置）或 `~/.vibearound/plugins/<channel>/dist/main.js`（用户安装）。
+**原因**：Runtime 期望插件入口位于 `src/plugins/<channel>/dist/main.js`（本地开发 checkout）或 `~/.vibearound/plugins/<channel>/dist/main.js`（用户安装）。
 
 **修复**：
 
 1. 确认以上入口是否存在：`ls ~/.vibearound/plugins/<channel>/dist/main.js`
-2. 若缺失且是内置插件，重新执行主 prebuild 或在插件目录构建：
+2. 若这是本地 checkout 的插件，重新构建它：
    ```bash
    cd src/plugins/<channel>
-   bun install
-   bun run build
+   npm install
+   npm run build
    ```
-3. 若是引导安装的插件缺失，重新运行引导向导 — 其中的安装步骤会从 npm 拉取。
+3. 若是引导安装的插件缺失，重新运行引导或重新安装频道插件 — 安装步骤会 clone 插件仓库，在 `~/.vibearound/plugins/` 下执行 npm install 与 build。
 4. 重启 VibeAround。
 
 ### 12358 端口被占用
@@ -42,9 +42,21 @@
 
 **现象**：打开隧道 URL 时总是进入配对页。
 
-**原因**：`va_owner` cookie 被清掉了 — 最常见是因为你在本地 URL（`127.0.0.1:12358`）和隧道 URL 之间切换，或浏览器主动清了站点数据。
+**原因**：`va_owner` cookie 被清掉了，或正在访问新的公网隧道域名。
 
-**修复**：每个 origin（本地 vs 隧道）都需单独配对一次。确认浏览器未被扩展或隐私模式清空 cookie。详见 [认证与访问控制](Authentication-CN)。
+**修复**：每个公网隧道 origin 配对一次即可。本地 `localhost` / `127.0.0.1` 访问不应要求配对。确认浏览器未被扩展或隐私模式清空 cookie。详见 [认证与访问控制](Authentication-CN)。
+
+### Localhost 要求配对码
+
+**现象**：`http://localhost:12358/va/` 或 `http://127.0.0.1:12358/va/` 显示配对页。
+
+**原因**：通常是实际访问的不是 loopback hostname、前端 bundle 太旧，或 Web 控制台开发服务代理到了错误后端。
+
+**修复**：
+
+1. 打包/后端直出的控制台使用 `http://127.0.0.1:12358/va/`。
+2. Web 开发时使用 `http://127.0.0.1:5180/va/`，并确认 `12358` 后端正在运行。
+3. 从旧版本升级后做一次 hard refresh。
 
 ### `/pair <code>` 没能授权浏览器
 
@@ -56,14 +68,6 @@
 
 **这是预期行为**。`/switch` 会启动全新的 Agent 桥接，不会在异构 CLI 之间翻译对话历史。如需连续性，使用 `/handover` / `/pickup` 把 **同一个** Agent 会话迁移到另一入口。
 
-### WhatsApp 配对无法完成
-
-**现象**：WhatsApp 插件启动并显示配对码，但设备绑定一直不完成。
-
-**原因**：Baileys v7 上游 Bug。
-
-**状态**：跟踪于 [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422)。暂无 workaround，插件代码已就绪等待上游修复。
-
 ### Agent 找不到或不工作
 
 **现象**：`enabled_agents` 中列出了某 Agent，但选中后无法使用。
@@ -71,10 +75,11 @@
 **修复**：
 
 1. 确认该 Agent 的 CLI 可用或可自动安装：
-   - npm 分发（Claude Code、Codex、Kiro、Qwen Code）：首次使用自动 `npm install`
-   - 原生（Gemini CLI、Cursor CLI、OpenCode）：按厂商官方指引安装
+   - npm ACP adapter（Claude Code、Codex）：安装到 `~/.vibearound/plugins/node_modules/`
+   - 注册安装命令（Cursor CLI、Kiro CLI）：二进制缺失时可执行安装命令
+   - 手动/原生 CLI（Gemini CLI、Qwen Code、OpenCode）：按厂商官方指引安装
 2. 检查 `enabled_agents` 中的键是否正确（`claude`、`codex`、`cursor`、`gemini`、`kiro`、`qwen-code`、`opencode`）
-3. 尝试切换到该 Agent，查看 Services 页签或终端日志中的错误
+3. 尝试切换到该 Agent，查看 Status 页签或终端日志中的错误
 
 ### 重启后会话丢失
 
@@ -84,7 +89,7 @@
 
 **状态**：已知限制，持久化在规划中。
 
-**临时办法**：主动重启前先 `/handover` 拿到 pickup code，重启后 `/pickup <code>` 恢复。
+**临时办法**：如果只是计划切换入口，离开当前入口前先用 `/handover` / `/pickup`。完整重启 VibeAround 仍会清空 runtime 的内存会话表。
 
 ### 配置更改没生效
 
@@ -94,7 +99,7 @@
 
 - 大多数配置更改需要重启。
 - 频道变更一定需要重启，因为插件在启动时被拉起。
-- 隧道变更可在 Services 页签重应用，无需完整重启。
+- 隧道变更可在 Status 页签重应用，无需完整重启。
 - 桌面端设置 UI 写盘是即时的，但 Runtime 需要重新加载。
 
 ### Web 聊天连上了，但 Agent 行为不对
@@ -147,8 +152,8 @@
 
 | 限制 | 详情 |
 |---|---|
-| WhatsApp 被上游阻塞 | Baileys v7 设备配对 Bug |
-| 预编译版本仅 macOS | Linux / Windows 需从源码构建，欢迎贡献 CI |
+| macOS Intel 预编译 | 暂未发布；Intel Mac 需要源码构建 |
+| Linux Quick Launch | 桌面终端拉起目前主要面向 macOS/Windows |
 | 会话不持久化 | VibeAround 重启后丢失 |
 | 切换 Agent 会重置上下文 | 有意为之，若需连续性使用 `/handover` |
 | `/workspaces` 命令 | 尚未实现，仅桌面 UI 可用 |

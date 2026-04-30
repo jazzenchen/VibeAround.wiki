@@ -6,18 +6,18 @@
 
 **Symptom**: A channel is configured in `settings.json` but the plugin does not start, or you see errors about missing files.
 
-**Cause**: The runtime expects a built plugin at `src/plugins/<channel>/dist/main.js` (bundled) or `~/.vibearound/plugins/<channel>/dist/main.js` (user-installed).
+**Cause**: The runtime expects a built plugin at `src/plugins/<channel>/dist/main.js` (local development checkout) or `~/.vibearound/plugins/<channel>/dist/main.js` (user-installed).
 
 **Fix**:
 
 1. Verify one of those entry points exists: `ls ~/.vibearound/plugins/<channel>/dist/main.js`
-2. If missing and the plugin is bundled, rerun the main prebuild step or rebuild the plugin:
+2. If this is a local plugin checkout, rebuild it:
    ```bash
    cd src/plugins/<channel>
-   bun install
-   bun run build
+   npm install
+   npm run build
    ```
-3. If the plugin was onboarded and is missing, re-run the onboarding wizard — the install step fetches the plugin from npm.
+3. If the plugin was installed by onboarding and is missing, re-run onboarding or reinstall the channel plugin — the install step clones the plugin repo, runs npm install, and builds it under `~/.vibearound/plugins/`.
 4. Restart VibeAround.
 
 ### Port already in use (12358)
@@ -42,9 +42,21 @@
 
 **Symptom**: You keep hitting the pairing screen when opening the tunnel URL.
 
-**Cause**: The `va_owner` cookie is being dropped — most commonly because you switch between the local URL (`127.0.0.1:12358`) and the tunnel URL, or your browser is clearing site data.
+**Cause**: The `va_owner` cookie is being dropped or you are opening a new public tunnel hostname.
 
-**Fix**: Pair once per origin (local vs tunnel hostname). Make sure cookies aren't being auto-cleared by extensions or private browsing mode. Details in [Authentication](Authentication).
+**Fix**: Pair once per public tunnel origin. Local `localhost` / `127.0.0.1` access should not ask for pairing. Make sure cookies aren't being auto-cleared by extensions or private browsing mode. Details in [Authentication](Authentication).
+
+### Localhost asks for a pairing code
+
+**Symptom**: `http://localhost:12358/va/` or `http://127.0.0.1:12358/va/` shows the pairing screen.
+
+**Cause**: Usually you are actually using a non-loopback hostname, an old frontend bundle, or the browser dashboard dev server is pointing at the wrong backend.
+
+**Fix**:
+
+1. Use `http://127.0.0.1:12358/va/` for the packaged/backend-served dashboard.
+2. If using web dev, use `http://127.0.0.1:5180/va/` and make sure the backend is running on `12358`.
+3. Hard refresh the page after upgrading from an older build.
 
 ### `/pair <code>` doesn't authorize the browser
 
@@ -56,14 +68,6 @@
 
 **Expected behavior.** `/switch` spawns a fresh agent bridge — conversation history is not translated across heterogeneous CLIs. If you need continuity, use `/handover` / `/pickup` to move the *same* agent session to another surface.
 
-### WhatsApp pairing does not complete
-
-**Symptom**: The WhatsApp plugin starts and shows a pairing code, but device linking never finishes.
-
-**Cause**: Upstream bug in Baileys v7.
-
-**Status**: Tracked at [WhiskeySockets/Baileys#2422](https://github.com/WhiskeySockets/Baileys/issues/2422). No workaround at this time. Plugin code is ready for when the upstream fix lands.
-
 ### Agent not found or not working
 
 **Symptom**: An agent is listed in `enabled_agents` but does not work when selected.
@@ -71,10 +75,11 @@
 **Fix**:
 
 1. Verify the agent CLI is installed or can be auto-installed:
-   - npm-based (Claude Code, Codex, Kiro, Qwen Code): runs `npm install` automatically on first use
-   - Native (Gemini CLI, Cursor CLI, OpenCode): install via each vendor's official guide
+   - npm ACP adapters (Claude Code, Codex): installed into `~/.vibearound/plugins/node_modules/`
+   - Registered installer commands (Cursor CLI, Kiro CLI): can run if the binary is missing
+   - Manual/native CLIs (Gemini CLI, Qwen Code, OpenCode): install via each vendor's official guide
 2. Check that the agent is in `enabled_agents` and that the key matches (`claude`, `codex`, `cursor`, `gemini`, `kiro`, `qwen-code`, `opencode`)
-3. Try switching to the agent and check the Services tab or terminal output for errors
+3. Try switching to the agent and check the Status tab or terminal output for errors
 
 ### Sessions lost after restart
 
@@ -84,7 +89,7 @@
 
 **Status**: Known limitation. Persistence is planned.
 
-**Workaround**: Use `/handover` before intentional restarts to get a pickup code, then `/pickup <code>` after restart.
+**Workaround**: For planned surface changes, use `/handover` / `/pickup` before leaving the current session. A full VibeAround restart still clears the runtime's in-memory session map.
 
 ### Configuration changes not taking effect
 
@@ -94,7 +99,7 @@
 
 - Most configuration changes require a restart.
 - Channel changes always require a restart — plugins are spawned at startup.
-- Tunnel changes can be re-applied from the Services tab without a full restart.
+- Tunnel changes can be re-applied from the Status tab without a full restart.
 - The desktop app's settings UI writes changes immediately, but the runtime needs to reload them.
 
 ### The web chat connects but agent behavior looks wrong
@@ -149,8 +154,8 @@ Remember:
 
 | Limitation | Details |
 |---|---|
-| WhatsApp blocked upstream | Baileys v7 device linking bug |
-| Prebuilt binaries only for macOS | Linux / Windows build from source; CI contributions welcome |
+| macOS Intel prebuilt | Not published yet; build from source on Intel Macs |
+| Linux Quick Launch | Desktop terminal handoff is currently macOS/Windows-focused |
 | Session persistence | Sessions lost on VibeAround restart |
 | Agent switch resets context | By design — use `/handover` for continuity |
 | `/workspaces` command | Not yet implemented; desktop UI only |

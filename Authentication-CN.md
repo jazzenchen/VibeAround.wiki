@@ -2,6 +2,8 @@
 
 当你通过隧道把 VibeAround 暴露到公网时，Web Terminal、实时预览、Web 控制台对应的公网 URL 原本任何拿到链接的人都能访问。VibeAround 通过 **配对码（pairing code）Auth 流程** 守卫这些入口 — URL 虽然公开，但只有经过配对的浏览器能真正打开。
 
+本地 loopback 访问不同：`localhost`、`127.0.0.1`、`::1` 会被视为可信访问，不需要配对。
+
 本页介绍配对流程、状态位置以及常见故障排查。
 
 ## 工作流程
@@ -39,7 +41,7 @@
   │  Authorization 头。            │                        │
 ```
 
-1. **浏览器访问受保护 URL** — Web Terminal、实时预览或 Web 控制台。前端检测到没有有效的 `va_owner` cookie，调用 `POST /va/api/pair/start`。
+1. **浏览器访问受保护的公网 URL** — 通过隧道打开 Web Terminal、实时预览或 Web 控制台。前端检测到没有有效的 `va_owner` cookie，调用 `POST /va/api/pair/start`。
 2. **Runtime 生成一次性配对码** — 6 位数字码 + 不透明的 session ID（`sid`）。配对码 1 分钟内有效。
 3. **浏览器把配对码展示给用户** — 用户从屏幕上读取。
 4. **用户在任意已连接 IM 发送 `/pair <code>`** — 这是 VibeAround 系统命令，由 Runtime 直接处理，不会转发给 Agent。
@@ -50,13 +52,15 @@
 
 ## 受保护的入口
 
-配对门控保护：
+配对门控保护公网、非 loopback 访问：
 
 - **Web Terminal** — 开 shell、attach tmux、发送输入
 - **实时预览** — 预览 URL 背后的 cookie 代理
 - **Web 控制台** — `/va/api/` 下的所有 API 路由
 
 `/va/api/pair/start` 与 `/va/api/pair/status` 有意不需要鉴权，这是浏览器启动配对的入口。
+
+通过 `localhost`、`127.0.0.1`、`::1` 打开的本地控制台会绕过配对门控。
 
 ## `/pair` 命令
 
@@ -104,14 +108,14 @@ Token 与隧道 URL 无绑定。换隧道 URL 时，原有浏览器仍能使用 
 
 ### 没有 IM，但想从浏览器访问 Web Terminal
 
-配对流程需要 **至少一个** 已连接的 IM 频道接收 `/pair`。如果你完全没配置 IM，可以使用桌面端直接授权浏览器，无需走配对码。
+使用本地控制台地址：`http://127.0.0.1:12358/va/`。Loopback 访问被信任，不需要 `/pair`。公网隧道 URL 仍然需要至少一个已连接 IM 频道接收 `/pair`。
 
 ### Cookie 老是丢
 
 `va_owner` 是 `HttpOnly; SameSite=Lax`，会在以下情形被清掉：
 
 - 浏览器清空站点数据
-- 在本地 URL（`127.0.0.1:12358`）和隧道 URL 之间切换 — 它们是不同的 origin，需要各自配对
+- 在不同隧道域名之间切换 — 它们是不同的 origin，各自保存 cookie
 
 ## 相关页面
 
