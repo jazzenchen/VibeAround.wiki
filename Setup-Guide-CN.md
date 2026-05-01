@@ -82,6 +82,137 @@ bun run web:dev
 
 源码构建与打包细节见 [构建与打包](Build-and-Packaging-CN)。
 
+## 仅运行 server
+
+VibeAround 可以不启动 Tauri 桌面应用，只运行 standalone server。这个模式适合 headless 机器、SSH 环境，或者希望直接维护配置文件的用户。
+
+源码运行：
+
+```bash
+cd src
+bun install
+bun run web:build
+bun run server:dev
+```
+
+standalone server 使用和桌面应用相同的 runtime。它会读取 `~/.vibearound/settings.json`，在 `http://127.0.0.1:12358/va/` 提供 Web 控制台，启动已配置的频道插件，并启动已配置的隧道后端。
+
+手动模式需要自己处理：
+
+1. 创建或编辑 `~/.vibearound/settings.json`。
+2. 把启用的频道插件安装到 `~/.vibearound/plugins/<channel>/`。
+3. 安装或登录要使用的 Agent CLI。
+4. 如果希望 Agent 调用 VibeAround 的 preview、Markdown preview、workspace 注册或 handover 工具，手动把 MCP/skill 集成写入 Agent 配置。
+5. 如果不使用 Launch UI，但希望使用带 profile 的启动，手动创建 profile JSON 文件。
+
+### 最小 server-only 配置
+
+```json
+{
+  "default_agent": "codex",
+  "enabled_agents": ["codex", "claude"],
+  "workspaces": ["/path/to/project"],
+  "default_workspace": "/path/to/project",
+  "channels": {},
+  "tunnel": {
+    "provider": "none"
+  }
+}
+```
+
+只为实际安装的插件添加 `channels` 配置。各频道字段见 [频道配置](Channel-Configuration-CN)。
+
+### 手动安装频道插件
+
+以 Telegram 为例：
+
+```bash
+mkdir -p ~/.vibearound/plugins
+git clone https://github.com/jazzenchen/vibearound-plugin-telegram ~/.vibearound/plugins/telegram
+cd ~/.vibearound/plugins/telegram
+npm install
+npm run build
+```
+
+然后添加频道配置：
+
+```json
+{
+  "channels": {
+    "telegram": {
+      "bot_token": "YOUR_TELEGRAM_BOT_TOKEN"
+    }
+  }
+}
+```
+
+### 手动 MCP / skill 集成
+
+桌面端引导通常会自动把 MCP 配置和 skills 写入已启用 Agent。server-only 模式下，可以先跑一次桌面端引导，也可以手动添加 MCP endpoint。
+
+同一台机器上的本地 Agent 使用：
+
+```text
+http://127.0.0.1:12358/va/mcp
+```
+
+如果不是 loopback 访问，server 启动后从 `~/.vibearound/auth.json` 读取当前 token：
+
+```text
+http://127.0.0.1:12358/va/mcp?token=<token>
+```
+
+各 Agent 的配置格式不同，配置路径见 [支持的 Agent](Supported-Agents-CN#每个-agent-的集成路径)。两个常见示例：
+
+```json
+{
+  "mcpServers": {
+    "vibearound": {
+      "type": "http",
+      "url": "http://127.0.0.1:12358/va/mcp"
+    }
+  }
+}
+```
+
+```toml
+[mcp_servers.vibearound]
+url = "http://127.0.0.1:12358/va/mcp"
+```
+
+### 手动创建 profiles
+
+已保存的 profile 位于 `~/.vibearound/profiles/<id>.json`。一个最小 OpenRouter profile 示例：
+
+```json
+{
+  "id": "openrouter-main",
+  "label": "OpenRouter",
+  "provider": "openrouter",
+  "auth_mode": "api_key",
+  "api_types": ["openai-chat"],
+  "credentials": {
+    "api_key": "YOUR_API_KEY"
+  },
+  "overrides": {
+    "openai-chat": {
+      "model": "openai/gpt-4.1"
+    }
+  }
+}
+```
+
+然后在 `settings.json` 中把 Agent 指向它：
+
+```json
+{
+  "default_agent": "codex",
+  "default_profiles": {
+    "codex": "openrouter-main"
+  }
+}
+```
+
 ## 首次引导
 
 首次启动桌面应用时，会自动进入引导向导：

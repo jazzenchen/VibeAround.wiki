@@ -78,7 +78,7 @@ If the code doesn't match or has expired, the channel reply explains why — typ
 - **Issued** by `/va/api/pair/status` after pairing succeeds
 - **Stored** in the `va_owner` HTTP-only cookie (browser navigation) and `sessionStorage` (API calls)
 - **Validated** by middleware on every request to `/va/` routes
-- **Persisted** under `~/.vibearound/auth/` so the token survives VibeAround restarts for the same browser
+- **Persisted** in `~/.vibearound/auth.json` for the currently running daemon; a restart writes a fresh token
 - **Revoked** by clearing the auth state (see below)
 
 Tokens are not tied to tunnel URLs. If you rotate your tunnel URL, existing browsers keep their tokens.
@@ -87,7 +87,8 @@ Tokens are not tied to tunnel URLs. If you rotate your tunnel URL, existing brow
 
 There's no single "log everyone out" button yet. Effective ways to revoke:
 
-- **Clear local state** — delete `~/.vibearound/auth/` and restart VibeAround. All browsers will need to pair again.
+- **Restart VibeAround** — the daemon writes a fresh `~/.vibearound/auth.json` token; old browser tokens become invalid.
+- **Clear local token state** — delete `~/.vibearound/auth.json` while the daemon is stopped, then restart VibeAround.
 - **Stop the tunnel** — set `tunnel.provider` to `"none"` or pick a different tunnel. Old URLs stop resolving; existing tokens become moot until you expose the runtime again.
 - **On a single browser** — clear cookies for the tunnel hostname and wipe `sessionStorage`.
 

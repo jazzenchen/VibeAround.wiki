@@ -157,7 +157,7 @@
 | 会话不持久化 | VibeAround 重启后丢失 |
 | 切换 Agent 会重置上下文 | 有意为之，若需连续性使用 `/handover` |
 | `/workspaces` 命令 | 尚未实现，仅桌面 UI 可用 |
-| 单 Token 撤销 | 尚未实现，可通过清空 `~/.vibearound/auth/` 全量撤销 |
+| 单 Token 撤销 | 尚未实现，可通过重启 daemon 轮换 `~/.vibearound/auth.json` |
 
 ## 相关页面
 

@@ -207,14 +207,14 @@ Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露�
 
 ## Auth 数据
 
-保护隧道访问的认证状态不在 `settings.json` 中。相关状态保存在 `~/.vibearound/auth/` 下，由配对码流程管理，详见 [认证与访问控制](Authentication-CN)。
+Web/MCP 访问的认证状态不在 `settings.json` 中。当前 daemon token 会在每次 server 启动时写入 `~/.vibearound/auth.json`，公网浏览器配对成功后会使用该 token 下发 `va_owner` cookie。配对 session 本身是短时内存状态。详见 [认证与访问控制](Authentication-CN)。
 
 ## 目录结构
 
 ```
 ~/.vibearound/
   settings.json          # 主配置
-  auth/                  # 配对码 + owner token 数据
+  auth.json              # 当前 daemon auth token + port
   launcher.json          # 终端 + 启动 workspace 偏好
   profiles/              # 已保存 API profiles
     openrouter-main.json

@@ -207,14 +207,14 @@ The built-in provider catalog currently includes Moonshot/Kimi, DeepSeek, OpenRo
 
 ## Auth data
 
-Authentication state for tunneled access is not in `settings.json`. It lives under `~/.vibearound/auth/` and is managed by the pairing-code flow — see [Authentication](Authentication).
+Authentication state for web/MCP access is not in `settings.json`. The current daemon token is written to `~/.vibearound/auth.json` on every server start, and public browser pairing uses that token when issuing the `va_owner` cookie. Pairing sessions themselves are short-lived and in-memory. See [Authentication](Authentication).
 
 ## File layout
 
 ```
 ~/.vibearound/
   settings.json          # main config
-  auth/                  # pairing-code + owner-token data
+  auth.json              # current daemon auth token + port
   launcher.json          # terminal + launch workspace preferences
   profiles/              # saved API profiles
     openrouter-main.json

@@ -82,6 +82,137 @@ Then open `http://127.0.0.1:5180/va/`. Port `5180` is only the web dev server; i
 
 See [Build and Packaging](Build-and-Packaging) for source build and packaging details.
 
+## Server-only setup
+
+You can run VibeAround without the Tauri desktop app. This is useful for headless machines, SSH boxes, or users who prefer to manage configuration files directly.
+
+From source:
+
+```bash
+cd src
+bun install
+bun run web:build
+bun run server:dev
+```
+
+The standalone server uses the same runtime as the desktop app. It reads `~/.vibearound/settings.json`, serves the dashboard at `http://127.0.0.1:12358/va/`, starts configured channel plugins, and starts the configured tunnel provider.
+
+Manual setup responsibilities:
+
+1. Create or edit `~/.vibearound/settings.json`.
+2. Install any channel plugins you enable under `~/.vibearound/plugins/<channel>/`.
+3. Install or authenticate the agent CLIs you plan to use.
+4. Add MCP/skill integration to agent configs manually if you want agents to call VibeAround tools such as preview, markdown preview, workspace registration, or handover.
+5. Create profile JSON files manually if you want profile-backed launches without using the Launch UI.
+
+### Minimal server-only settings
+
+```json
+{
+  "default_agent": "codex",
+  "enabled_agents": ["codex", "claude"],
+  "workspaces": ["/path/to/project"],
+  "default_workspace": "/path/to/project",
+  "channels": {},
+  "tunnel": {
+    "provider": "none"
+  }
+}
+```
+
+Add channel credentials under `channels` only for the plugins you actually installed. See [Channel Configuration](Channel-Configuration) for exact fields.
+
+### Manual channel plugin install
+
+Example for Telegram:
+
+```bash
+mkdir -p ~/.vibearound/plugins
+git clone https://github.com/jazzenchen/vibearound-plugin-telegram ~/.vibearound/plugins/telegram
+cd ~/.vibearound/plugins/telegram
+npm install
+npm run build
+```
+
+Then add the channel config:
+
+```json
+{
+  "channels": {
+    "telegram": {
+      "bot_token": "YOUR_TELEGRAM_BOT_TOKEN"
+    }
+  }
+}
+```
+
+### Manual MCP / skill integration
+
+The desktop onboarding flow normally writes MCP config and skills into each enabled agent. In server-only mode, either run desktop onboarding once, or add the MCP endpoint manually.
+
+For local agents running on the same machine, the endpoint is:
+
+```text
+http://127.0.0.1:12358/va/mcp
+```
+
+For non-loopback access, use the current token from `~/.vibearound/auth.json` after the server starts:
+
+```text
+http://127.0.0.1:12358/va/mcp?token=<token>
+```
+
+Agent config formats differ. See [Supported Agents](Supported-Agents#per-agent-integration-paths) for the config paths. Two common examples:
+
+```json
+{
+  "mcpServers": {
+    "vibearound": {
+      "type": "http",
+      "url": "http://127.0.0.1:12358/va/mcp"
+    }
+  }
+}
+```
+
+```toml
+[mcp_servers.vibearound]
+url = "http://127.0.0.1:12358/va/mcp"
+```
+
+### Manual profiles
+
+Saved profiles live at `~/.vibearound/profiles/<id>.json`. A minimal OpenRouter profile looks like:
+
+```json
+{
+  "id": "openrouter-main",
+  "label": "OpenRouter",
+  "provider": "openrouter",
+  "auth_mode": "api_key",
+  "api_types": ["openai-chat"],
+  "credentials": {
+    "api_key": "YOUR_API_KEY"
+  },
+  "overrides": {
+    "openai-chat": {
+      "model": "openai/gpt-4.1"
+    }
+  }
+}
+```
+
+Then point an agent at it from `settings.json`:
+
+```json
+{
+  "default_agent": "codex",
+  "default_profiles": {
+    "codex": "openrouter-main"
+  }
+}
+```
+
 ## First-run onboarding
 
 On first launch the desktop app runs an onboarding wizard:

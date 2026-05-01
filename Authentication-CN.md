@@ -78,7 +78,7 @@
 - **颁发**：配对成功后由 `/va/api/pair/status` 下发
 - **存储**：HTTP-only cookie `va_owner`（浏览器导航）+ `sessionStorage`（API 调用）
 - **校验**：`/va/` 下所有请求由中间件校验
-- **持久化**：状态保存在 `~/.vibearound/auth/` 下，VibeAround 重启后同一浏览器仍然有效
+- **持久化**：当前 daemon token 保存在 `~/.vibearound/auth.json`；重启会写入新的 token
 - **撤销**：清除 auth 状态（见下）
 
 Token 与隧道 URL 无绑定。换隧道 URL 时，原有浏览器仍能使用 token。
@@ -87,7 +87,8 @@ Token 与隧道 URL 无绑定。换隧道 URL 时，原有浏览器仍能使用 
 
 目前还没有一键 "踢掉所有人" 的按钮。常用的撤销方式：
 
-- **清除本地状态** — 删除 `~/.vibearound/auth/` 并重启 VibeAround，所有浏览器需要重新配对。
+- **重启 VibeAround** — daemon 会写入新的 `~/.vibearound/auth.json` token，旧浏览器 token 失效。
+- **清除本地 token 状态** — 在 daemon 停止时删除 `~/.vibearound/auth.json`，然后重启 VibeAround。
 - **关闭隧道** — 把 `tunnel.provider` 设为 `"none"` 或切换后端，旧 URL 不再解析，现有 token 暂时无意义。
 - **单一浏览器** — 清除该 tunnel hostname 的 cookie 并清空 `sessionStorage`。
 

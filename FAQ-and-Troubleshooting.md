@@ -159,7 +159,7 @@ Remember:
 | Session persistence | Sessions lost on VibeAround restart |
 | Agent switch resets context | By design — use `/handover` for continuity |
 | `/workspaces` command | Not yet implemented; desktop UI only |
-| Per-token auth revocation | Not yet implemented; revoke by clearing `~/.vibearound/auth/` |
+| Per-token auth revocation | Not yet implemented; restart the daemon to rotate `~/.vibearound/auth.json` |
 
 ## Related pages
 
