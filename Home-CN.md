@@ -24,6 +24,7 @@ VibeAround 让你从熟悉的入口访问本地 AI 编程 Agent（Claude Code、
 | [安装指南](Setup-Guide-CN) | 环境依赖、构建与首次引导 |
 | [产品入口](Product-Surfaces-CN) | 桌面应用、Web 控制台、Web Terminal、IM 频道 |
 | [支持的 Agent](Supported-Agents-CN) | Agent 矩阵、ACP 传输方式、会话接力支持情况 |
+| [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN) | profile 字段填写、API type 选择与 Quick Launch 默认项 |
 | [频道插件](Channel-Plugins-CN) | 插件架构、SDK、每个频道的实现细节 |
 | [频道配置](Channel-Configuration-CN) | 在 settings.json 中配置各频道 |
 | [配置模型](Configuration-Model-CN) | settings.json 完整参考 |
@@ -56,6 +57,7 @@ VibeAround 让你从熟悉的入口访问本地 AI 编程 Agent（Claude Code、
 - [Setup Guide](Setup-Guide)
 - [Product Surfaces](Product-Surfaces)
 - [Supported Agents](Supported-Agents)
+- [Profiles and Quick Launch](Profiles-and-Quick-Launch)
 - [Channel Plugins](Channel-Plugins)
 - [Channel Configuration](Channel-Configuration)
 - [Configuration Model](Configuration-Model)

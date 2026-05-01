@@ -24,6 +24,7 @@ The desktop app is a lightweight Tauri build that handles onboarding, API profil
 | [Setup Guide](Setup-Guide) | Install prerequisites, build, and first-run onboarding |
 | [Product Surfaces](Product-Surfaces) | Desktop app, web dashboard, web terminal, and IM channels |
 | [Supported Agents](Supported-Agents) | Agent matrix, ACP transport, handover support |
+| [Profiles and Quick Launch](Profiles-and-Quick-Launch) | How to fill profile fields, choose API types, and set Quick Launch defaults |
 | [Channel Plugins](Channel-Plugins) | Plugin architecture, SDK, per-channel details |
 | [Channel Configuration](Channel-Configuration) | How to configure each channel in settings.json |
 | [Configuration Model](Configuration-Model) | Full settings.json reference |
@@ -56,6 +57,7 @@ The desktop app is a lightweight Tauri build that handles onboarding, API profil
 - [安装与运行指南](Setup-Guide-CN)
 - [产品入口说明](Product-Surfaces-CN)
 - [支持的 Agent](Supported-Agents-CN)
+- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
 - [频道插件](Channel-Plugins-CN)
 - [频道配置](Channel-Configuration-CN)
 - [配置模型](Configuration-Model-CN)

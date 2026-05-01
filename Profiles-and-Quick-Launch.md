@@ -1,0 +1,237 @@
+# Profiles and Quick Launch
+
+Profiles are saved provider credentials that VibeAround can apply when launching an agent CLI. They are useful when you want Claude Code, Codex, Gemini CLI, or OpenCode to start with a specific third-party API provider, model, base URL, and key.
+
+The desktop **Launch** tab is the easiest way to create profiles. Server-only users can create the same files manually under `~/.vibearound/profiles/`.
+
+## What a profile controls
+
+A profile can provide:
+
+- API provider metadata, such as OpenRouter, Moonshot/Kimi, DeepSeek, Gemini, Azure OpenAI, or Custom
+- Auth mode and credentials, currently usually `api_key`
+- API shape, called `api_types` in the JSON file
+- Optional per-API overrides such as `model`, `base_url`, and `reasoning_effort`
+- Default launch mapping through `settings.json` `default_profiles`
+
+Profiles are not the same as channels. Channels connect VibeAround to IM platforms; profiles configure agent CLI launches.
+
+## Choosing `api_types`
+
+The most important field is `api_types`. It decides which launch targets a profile can support.
+
+| `api_type` | Use it for | Launch targets |
+|---|---|---|
+| `anthropic` | Anthropic-compatible providers | Claude Code |
+| `openai-responses` | OpenAI Responses API compatible providers | Codex, OpenCode |
+| `openai-chat` | OpenAI Chat Completions compatible providers | Codex, OpenCode |
+| `gemini` | Google Gemini API compatible providers | Gemini CLI |
+
+A profile can include more than one API type if the provider supports them. For example, Moonshot/Kimi supports both `anthropic` and `openai-chat`, so one profile can launch Claude Code and Codex.
+
+## Built-in providers
+
+| Provider id | Label | Supported API types | Notes |
+|---|---|---|---|
+| `moonshot` | Moonshot / Kimi | `anthropic`, `openai-chat` | Works with Claude Code and Codex/OpenCode |
+| `deepseek` | DeepSeek | `anthropic`, `openai-chat` | Works with Claude Code and Codex/OpenCode |
+| `minimax` | MiniMax (domestic) | `anthropic`, `openai-chat` | China endpoint |
+| `minimax-global` | MiniMax (Global) | `anthropic`, `openai-chat` | Global endpoint |
+| `zai` | Z.AI / GLM | `anthropic`, `openai-chat` | Works with Claude Code and Codex/OpenCode |
+| `openrouter` | OpenRouter | `openai-chat` | Codex/OpenCode only |
+| `gemini` | Google Gemini | `gemini` | Gemini CLI only |
+| `azure` | Azure OpenAI | `openai-responses` | Requires `base_url` and `model` overrides |
+| `custom` | Custom | `anthropic`, `openai-responses`, `openai-chat` | Requires the base URL and model you want to use |
+
+## Filling the Launch UI
+
+In the desktop app:
+
+1. Open **Launch**.
+2. Click **Add profile**.
+3. Pick a provider.
+4. Fill a human-readable label.
+5. Pick the supported API type or launch target.
+6. Fill the API key.
+7. Choose or type a model.
+8. Override the base URL only when needed, such as Azure OpenAI or Custom.
+9. Save the profile.
+10. Use the star/default control on a launch card to make it the Quick Launch default for an agent.
+
+Good defaults:
+
+- Claude Code with Kimi/DeepSeek/Z.AI: choose an `anthropic` endpoint.
+- Codex with OpenRouter/Moonshot/DeepSeek/Z.AI: choose an `openai-chat` endpoint.
+- Codex with Azure OpenAI: choose `openai-responses`, then fill Azure base URL, deployment/model, and optional reasoning effort.
+- Gemini CLI with Google Gemini: choose `gemini`.
+
+## Profile file format
+
+Manual profiles are JSON files at:
+
+```text
+~/.vibearound/profiles/<id>.json
+```
+
+Fields:
+
+| Field | Required | Description |
+|---|---|---|
+| `id` | yes | Filename stem. Use lowercase letters, numbers, `_`, or `-`; max 64 chars |
+| `label` | yes | Display name in the UI |
+| `provider` | yes | Provider id from the built-in provider table |
+| `auth_mode` | yes | Usually `api_key` |
+| `api_types` | yes | API shapes this profile supports |
+| `credentials.api_key` | yes for API key auth | Provider API key |
+| `overrides.<api_type>.model` | recommended | Model/deployment to use |
+| `overrides.<api_type>.base_url` | sometimes | Required when the provider default is empty or you need a custom endpoint |
+| `overrides.<api_type>.reasoning_effort` | optional | Used by `openai-responses`; common values are `low`, `medium`, `high` |
+
+Profile files contain secrets. Keep them out of git.
+
+## Example: Moonshot/Kimi for Claude and Codex
+
+`~/.vibearound/profiles/kimi-main.json`
+
+```json
+{
+  "id": "kimi-main",
+  "label": "Kimi Main",
+  "provider": "moonshot",
+  "auth_mode": "api_key",
+  "api_types": ["anthropic", "openai-chat"],
+  "credentials": {
+    "api_key": "YOUR_MOONSHOT_API_KEY"
+  },
+  "overrides": {
+    "anthropic": {
+      "model": "kimi-k2-0905-preview"
+    },
+    "openai-chat": {
+      "model": "kimi-k2-0905-preview"
+    }
+  }
+}
+```
+
+Use it as default:
+
+```json
+{
+  "default_agent": "codex",
+  "default_profiles": {
+    "claude": "kimi-main",
+    "codex": "kimi-main"
+  }
+}
+```
+
+## Example: OpenRouter for Codex
+
+`~/.vibearound/profiles/openrouter-main.json`
+
+```json
+{
+  "id": "openrouter-main",
+  "label": "OpenRouter",
+  "provider": "openrouter",
+  "auth_mode": "api_key",
+  "api_types": ["openai-chat"],
+  "credentials": {
+    "api_key": "YOUR_OPENROUTER_API_KEY"
+  },
+  "overrides": {
+    "openai-chat": {
+      "model": "anthropic/claude-sonnet-4.5"
+    }
+  }
+}
+```
+
+Use it as default:
+
+```json
+{
+  "default_agent": "codex",
+  "default_profiles": {
+    "codex": "openrouter-main"
+  }
+}
+```
+
+## Example: Azure OpenAI for Codex
+
+Azure OpenAI uses the `openai-responses` API type and requires a concrete base URL and deployment/model name.
+
+`~/.vibearound/profiles/azure-main.json`
+
+```json
+{
+  "id": "azure-main",
+  "label": "Azure OpenAI",
+  "provider": "azure",
+  "auth_mode": "api_key",
+  "api_types": ["openai-responses"],
+  "credentials": {
+    "api_key": "YOUR_AZURE_OPENAI_API_KEY"
+  },
+  "overrides": {
+    "openai-responses": {
+      "base_url": "https://YOUR_RESOURCE.openai.azure.com/openai/v1",
+      "model": "YOUR_DEPLOYMENT_NAME",
+      "reasoning_effort": "medium"
+    }
+  }
+}
+```
+
+Use it as default:
+
+```json
+{
+  "default_agent": "codex",
+  "default_profiles": {
+    "codex": "azure-main"
+  }
+}
+```
+
+## Example: Google Gemini for Gemini CLI
+
+`~/.vibearound/profiles/gemini-main.json`
+
+```json
+{
+  "id": "gemini-main",
+  "label": "Gemini",
+  "provider": "gemini",
+  "auth_mode": "api_key",
+  "api_types": ["gemini"],
+  "credentials": {
+    "api_key": "YOUR_GEMINI_API_KEY"
+  },
+  "overrides": {
+    "gemini": {
+      "model": "gemini-2.5-pro"
+    }
+  }
+}
+```
+
+Use it as default:
+
+```json
+{
+  "default_agent": "gemini",
+  "default_profiles": {
+    "gemini": "gemini-main"
+  }
+}
+```
+
+## Related pages
+
+- [Setup Guide](Setup-Guide)
+- [Configuration Model](Configuration-Model)
+- [Product Surfaces](Product-Surfaces)
+- [Supported Agents](Supported-Agents)

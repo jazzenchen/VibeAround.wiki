@@ -33,6 +33,8 @@ Day-to-day desktop launch surface:
 
 Profile-backed launch targets currently cover Claude Code, Codex, Gemini CLI, and OpenCode, depending on the provider API shape.
 
+See [Profiles and Quick Launch](Profiles-and-Quick-Launch) for profile fields, provider compatibility, and manual JSON examples.
+
 ### Status tab
 
 Shows the running state of agents, channel plugins, and tunnel services. Use it to monitor connection state and refresh runtime status.
@@ -124,6 +126,7 @@ The web dashboard is responsive and works on mobile browsers. When accessed via 
 
 - [Architecture](Architecture)
 - [Channel Plugins](Channel-Plugins)
+- [Profiles and Quick Launch](Profiles-and-Quick-Launch)
 - [Tunnel Configuration](Tunnel-Configuration)
 - [Authentication](Authentication)
 - [Tmux Guide](Tmux-Guide)

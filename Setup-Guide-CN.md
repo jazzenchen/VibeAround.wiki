@@ -182,7 +182,7 @@ url = "http://127.0.0.1:12358/va/mcp"
 
 ### 手动创建 profiles
 
-已保存的 profile 位于 `~/.vibearound/profiles/<id>.json`。一个最小 OpenRouter profile 示例：
+已保存的 profile 位于 `~/.vibearound/profiles/<id>.json`。完整字段说明、provider 矩阵，以及 Claude Code、Codex、Gemini CLI、OpenCode 的常见示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。一个最小 OpenRouter profile 示例：
 
 ```json
 {
@@ -245,7 +245,7 @@ url = "http://127.0.0.1:12358/va/mcp"
 
 ### Quick Launch profiles
 
-已保存的 profile 位于 `~/.vibearound/profiles/<id>.json`。profile 存储 provider 信息、认证方式、凭证、模型/base URL 覆盖。启动偏好位于 `~/.vibearound/launcher.json`；渲染后的 profile 状态写入 `~/.vibearound/profile-state/`。
+已保存的 profile 位于 `~/.vibearound/profiles/<id>.json`。profile 存储 provider 信息、认证方式、凭证、支持的 API type，以及模型/base URL 覆盖。启动偏好位于 `~/.vibearound/launcher.json`；渲染后的 profile 状态写入 `~/.vibearound/profile-state/`。profile 格式和常见 provider 示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。
 
 ### 工作空间
 
@@ -283,6 +283,7 @@ url = "http://127.0.0.1:12358/va/mcp"
 
 - [架构说明](Architecture-CN)
 - [支持的 Agent](Supported-Agents-CN)
+- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
 - [频道插件](Channel-Plugins-CN)
 - [隧道配置](Tunnel-Configuration-CN)
 - [认证与访问控制](Authentication-CN)

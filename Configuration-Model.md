@@ -171,6 +171,8 @@ See [Tunnel Configuration](Tunnel-Configuration) for detailed setup guides per b
 
 Saved API profiles are not embedded directly in `settings.json`. They live as individual files under `~/.vibearound/profiles/`.
 
+Use [Profiles and Quick Launch](Profiles-and-Quick-Launch) for the profile JSON field reference, provider/API type matrix, and manual examples.
+
 `settings.json` only stores the defaults:
 
 ```json
@@ -238,6 +240,7 @@ Authentication state for web/MCP access is not in `settings.json`. The current d
 
 - [Channel Configuration](Channel-Configuration)
 - [Channel Plugins](Channel-Plugins)
+- [Profiles and Quick Launch](Profiles-and-Quick-Launch)
 - [Tunnel Configuration](Tunnel-Configuration)
 - [Authentication](Authentication)
 - [Supported Agents](Supported-Agents)

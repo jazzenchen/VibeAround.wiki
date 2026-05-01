@@ -33,6 +33,8 @@ VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下�
 
 带 profile 的启动目标目前覆盖 Claude Code、Codex、Gemini CLI 与 OpenCode，具体取决于 provider 支持的 API 类型。
 
+profile 字段、provider 兼容性与手动 JSON 示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。
+
 ### Status 页签
 
 展示 Agent、频道插件、隧道等运行状态。可在这里查看连接状态并刷新 runtime 状态。
@@ -124,6 +126,7 @@ Web 控制台是响应式的，可以在手机浏览器上正常工作。配合�
 
 - [架构说明](Architecture-CN)
 - [频道插件](Channel-Plugins-CN)
+- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
 - [隧道配置](Tunnel-Configuration-CN)
 - [认证与访问控制](Authentication-CN)
 - [Tmux 指南](Tmux-Guide-CN)

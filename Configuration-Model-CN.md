@@ -171,6 +171,8 @@ Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露�
 
 已保存的 API profile 不直接嵌在 `settings.json` 中，而是以独立文件保存在 `~/.vibearound/profiles/`。
 
+profile JSON 字段说明、provider/API type 对照表与手动配置示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。
+
 `settings.json` 只保存默认映射：
 
 ```json
@@ -238,6 +240,7 @@ Web/MCP 访问的认证状态不在 `settings.json` 中。当前 daemon token �
 
 - [频道配置](Channel-Configuration-CN)
 - [频道插件](Channel-Plugins-CN)
+- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
 - [隧道配置](Tunnel-Configuration-CN)
 - [认证与访问控制](Authentication-CN)
 - [支持的 Agent](Supported-Agents-CN)

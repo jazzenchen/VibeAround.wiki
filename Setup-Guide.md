@@ -182,7 +182,7 @@ url = "http://127.0.0.1:12358/va/mcp"
 
 ### Manual profiles
 
-Saved profiles live at `~/.vibearound/profiles/<id>.json`. A minimal OpenRouter profile looks like:
+Saved profiles live at `~/.vibearound/profiles/<id>.json`. See [Profiles and Quick Launch](Profiles-and-Quick-Launch) for the full field reference, provider matrix, and examples for Claude Code, Codex, Gemini CLI, and OpenCode. A minimal OpenRouter profile looks like:
 
 ```json
 {
@@ -245,7 +245,7 @@ Channel plugin source repos live under the `jazzenchen/` GitHub org. The shared 
 
 ### Quick Launch profiles
 
-Saved profiles live in `~/.vibearound/profiles/<id>.json`. A profile stores provider metadata, auth mode, credentials, and model/base URL overrides. Launch preferences live in `~/.vibearound/launcher.json`; rendered profile state is written under `~/.vibearound/profile-state/`.
+Saved profiles live in `~/.vibearound/profiles/<id>.json`. A profile stores provider metadata, auth mode, credentials, API type support, and model/base URL overrides. Launch preferences live in `~/.vibearound/launcher.json`; rendered profile state is written under `~/.vibearound/profile-state/`. The profile format and common provider examples are covered in [Profiles and Quick Launch](Profiles-and-Quick-Launch).
 
 ### Workspaces
 
@@ -283,6 +283,7 @@ Set `tunnel.provider` in `settings.json`. Valid values: `"none"`, `"localtunnel"
 
 - [Architecture](Architecture)
 - [Supported Agents](Supported-Agents)
+- [Profiles and Quick Launch](Profiles-and-Quick-Launch)
 - [Channel Plugins](Channel-Plugins)
 - [Tunnel Configuration](Tunnel-Configuration)
 - [Authentication](Authentication)
