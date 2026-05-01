@@ -129,8 +129,8 @@
 
 主要区域：
 
-- **引导** — 首次启动向导：Quick Launch、频道、隧道、安装任务
-- **Launch** — 直接启动 CLI、保存 API profile、选择终端、选择 workspace、设置 Quick Launch 默认值
+- **引导** — 首次启动向导：Agent Launch、频道、隧道、安装任务
+- **Launch** — 直接启动 Agent、保存 model profile、选择终端、选择 workspace、设置 Agent Launch 默认值
 - **Status** — Agent、频道、隧道的运行状态监控
 - **Previews** — 活跃实时预览会话
 - **工作空间** — 工作空间路径管理与默认设置

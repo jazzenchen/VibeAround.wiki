@@ -155,7 +155,7 @@ Remember:
 | Limitation | Details |
 |---|---|
 | macOS Intel prebuilt | Not published yet; build from source on Intel Macs |
-| Linux Quick Launch | Desktop terminal handoff is currently macOS/Windows-focused |
+| Linux Agent Launch | Desktop terminal handoff is currently macOS/Windows-focused |
 | Session persistence | Sessions lost on VibeAround restart |
 | Agent switch resets context | By design — use `/handover` for continuity |
 | `/workspaces` command | Not yet implemented; desktop UI only |

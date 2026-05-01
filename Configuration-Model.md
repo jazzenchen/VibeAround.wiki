@@ -86,7 +86,7 @@ The desktop app's onboarding wizard and Workspaces tab write to this file. You c
 |---|---|---|---|
 | `default_agent` | string | `"claude"` | Agent used when starting new sessions |
 | `enabled_agents` | string[] | all registered agents | List of agent kinds available for selection. Valid values: `claude`, `codex`, `cursor`, `gemini`, `kiro`, `qwen-code`, `opencode` |
-| `default_profiles` | object | `{}` | Optional map of agent id to saved profile id for Quick Launch and profile-aware sessions |
+| `default_profiles` | object | `{}` | Optional map of agent id to saved model profile id for Agent Launch and sessions that use a model profile |
 
 ### Workspaces
 
@@ -167,11 +167,11 @@ Setting `provider` to `"none"` disables the tunnel entirely. No tunnel process i
 
 See [Tunnel Configuration](Tunnel-Configuration) for detailed setup guides per backend.
 
-### Profiles and launcher preferences
+### Model profiles and launcher preferences
 
-Saved API profiles are not embedded directly in `settings.json`. They live as individual files under `~/.vibearound/profiles/`.
+Saved model profiles are not embedded directly in `settings.json`. They live as individual files under `~/.vibearound/profiles/`.
 
-Use [Profiles and Quick Launch](Profiles-and-Quick-Launch) for the profile JSON field reference, provider/API type matrix, and manual examples.
+Use [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch) for the model profile JSON field reference, provider/API type matrix, and manual examples.
 
 `settings.json` only stores the defaults:
 
@@ -189,8 +189,8 @@ Related files:
 
 | Path | Purpose |
 |---|---|
-| `~/.vibearound/profiles/<id>.json` | Saved provider/profile definition and credentials |
-| `~/.vibearound/profile-state/<id>/` | Rendered config files used for a profile launch |
+| `~/.vibearound/profiles/<id>.json` | Saved model profile definition and credentials |
+| `~/.vibearound/profile-state/<id>/` | Rendered config files used for an agent launch with a model profile |
 | `~/.vibearound/launcher.json` | Preferred terminal app and launch workspace |
 
 The built-in provider catalog currently includes Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Google Gemini, Azure OpenAI, and Custom.
@@ -218,9 +218,9 @@ Authentication state for web/MCP access is not in `settings.json`. The current d
   settings.json          # main config
   auth.json              # current daemon auth token + port
   launcher.json          # terminal + launch workspace preferences
-  profiles/              # saved API profiles
+  profiles/              # saved model profiles
     openrouter-main.json
-  profile-state/         # rendered config/env files for profile launches
+  profile-state/         # rendered config/env files for agent launches with model profiles
   workspaces/            # built-in workspace directory
   plugins/               # channel plugin binaries + npm-based agents
     telegram/
@@ -240,7 +240,7 @@ Authentication state for web/MCP access is not in `settings.json`. The current d
 
 - [Channel Configuration](Channel-Configuration)
 - [Channel Plugins](Channel-Plugins)
-- [Profiles and Quick Launch](Profiles-and-Quick-Launch)
+- [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch)
 - [Tunnel Configuration](Tunnel-Configuration)
 - [Authentication](Authentication)
 - [Supported Agents](Supported-Agents)

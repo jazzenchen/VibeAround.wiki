@@ -108,7 +108,7 @@ See the [SDK README](https://github.com/jazzenchen/vibearound-plugin-channel-sdk
 | Linux | ✅ | ✅ (x64 AppImage / deb) |
 | Windows | ✅ | ✅ (x64 setup / MSI) |
 
-The app is cross-platform, but a few behaviors are platform-specific. Desktop Quick Launch terminal handoff currently targets macOS and Windows terminal apps; Linux users can still use the app, web dashboard, web terminal, IM channels, and source builds.
+The app is cross-platform, but a few behaviors are platform-specific. Desktop Agent Launch terminal handoff currently targets macOS and Windows terminal apps; Linux users can still use the app, web dashboard, web terminal, IM channels, and source builds.
 
 ## Related pages
 

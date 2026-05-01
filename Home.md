@@ -2,13 +2,13 @@
 
 VibeAround lets you reach your local AI coding agent (Claude Code, Codex, Cursor, Gemini CLI...) from the surfaces you already use: a desktop control app, a browser dashboard with a full terminal, and IM channels such as Telegram, Slack, Feishu, Discord, WeChat, DingTalk, WeCom, and QQ Bot. Same runtime, same workspace, different doors into it.
 
-The desktop app is a lightweight Tauri build that handles onboarding, API profiles, credentials, workspaces, tunnels, and service management through a GUI. Agents and IM channels are both registry-driven integrations you enable on demand.
+The desktop app is a lightweight Tauri build that handles onboarding, model profiles, credentials, workspaces, tunnels, and service management through a GUI. Agents and IM channels are both registry-driven integrations you enable on demand.
 
 ## Feature highlights
 
 - **Chat with your local agent from any IM** — full coding flow (write code, run commands, spin up servers) through a chat bubble in Telegram, Slack, Feishu, Discord, WeChat, DingTalk, WeCom, or QQ
-- **Browser-based web dashboard** — Web Terminal, Web Chat, Live Preview, terminal tabs, profile launches, and mobile command controls under `/va/`
-- **Quick Launch and saved API profiles** — launch supported CLIs directly or with provider credentials from Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Gemini, Azure OpenAI, or a custom endpoint
+- **Browser-based web dashboard** — Web Terminal, Web Chat, Live Preview, terminal tabs, agent launches with model profiles, and mobile command controls under `/va/`
+- **Agent Launch and model profiles** — launch supported agent CLIs directly or with provider credentials from Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Gemini, Azure OpenAI, or a custom endpoint
 - **Bidirectional session handover** — `/handover` in terminal, `/pickup <code>` in IM — context carries across
 - **Agent switching mid-conversation** — `/switch claude`, `/switch codex`, etc. No VibeAround restart needed
 - **Live preview** — share dev servers and rendered Markdown/HTML through short-lived tunnel URLs
@@ -24,7 +24,7 @@ The desktop app is a lightweight Tauri build that handles onboarding, API profil
 | [Setup Guide](Setup-Guide) | Install prerequisites, build, and first-run onboarding |
 | [Product Surfaces](Product-Surfaces) | Desktop app, web dashboard, web terminal, and IM channels |
 | [Supported Agents](Supported-Agents) | Agent matrix, ACP transport, handover support |
-| [Profiles and Quick Launch](Profiles-and-Quick-Launch) | How to fill profile fields, choose API types, and set Quick Launch defaults |
+| [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch) | How to fill model profile fields, choose API types, and set Agent Launch defaults |
 | [Channel Plugins](Channel-Plugins) | Plugin architecture, SDK, per-channel details |
 | [Channel Configuration](Channel-Configuration) | How to configure each channel in settings.json |
 | [Configuration Model](Configuration-Model) | Full settings.json reference |
@@ -46,7 +46,7 @@ The desktop app is a lightweight Tauri build that handles onboarding, API profil
 ## Known limitations
 
 - **macOS Intel is source-build only for now** — the published macOS DMG is Apple Silicon
-- **Linux Quick Launch is limited** — the Linux package can run the app and backend, but desktop terminal handoff is currently implemented for macOS and Windows
+- **Linux Agent Launch terminal handoff is limited** — the Linux package can run the app and backend, but desktop terminal handoff is currently implemented for macOS and Windows
 - **Session persistence** — agent sessions live in memory and are lost on VibeAround restart
 - **Agent switch resets context** — `/switch` spawns a fresh agent, prior context is not transferred
 - **Public web access needs a tunnel and pairing** — local `localhost` / `127.0.0.1` access is trusted; public tunnel hostnames are paired per browser
@@ -57,7 +57,7 @@ The desktop app is a lightweight Tauri build that handles onboarding, API profil
 - [安装与运行指南](Setup-Guide-CN)
 - [产品入口说明](Product-Surfaces-CN)
 - [支持的 Agent](Supported-Agents-CN)
-- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
+- [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)
 - [频道插件](Channel-Plugins-CN)
 - [频道配置](Channel-Configuration-CN)
 - [配置模型](Configuration-Model-CN)

@@ -86,7 +86,7 @@
 |---|---|---|---|
 | `default_agent` | string | `"claude"` | 新会话默认使用的 Agent |
 | `enabled_agents` | string[] | 全部已注册 Agent | 可供选择的 Agent 列表。合法值：`claude`、`codex`、`cursor`、`gemini`、`kiro`、`qwen-code`、`opencode` |
-| `default_profiles` | object | `{}` | 可选的 agent id 到已保存 profile id 映射，用于 Quick Launch 和带 profile 的会话 |
+| `default_profiles` | object | `{}` | 可选的 agent id 到已保存 model profile id 映射，用于 Agent Launch 和带 model profile 的会话 |
 
 ### Workspaces
 
@@ -167,11 +167,11 @@ Tunnel 段控制 Web 控制台、Web Terminal 与实时预览 URL 如何暴露�
 
 各后端的详细配置见 [隧道配置](Tunnel-Configuration-CN)。
 
-### Profiles 与启动偏好
+### Model profiles 与启动偏好
 
-已保存的 API profile 不直接嵌在 `settings.json` 中，而是以独立文件保存在 `~/.vibearound/profiles/`。
+已保存的 model profile 不直接嵌在 `settings.json` 中，而是以独立文件保存在 `~/.vibearound/profiles/`。
 
-profile JSON 字段说明、provider/API type 对照表与手动配置示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。
+model profile JSON 字段说明、provider/API type 对照表与手动配置示例见 [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)。
 
 `settings.json` 只保存默认映射：
 
@@ -189,8 +189,8 @@ profile JSON 字段说明、provider/API type 对照表与手动配置示例见 
 
 | 路径 | 作用 |
 |---|---|
-| `~/.vibearound/profiles/<id>.json` | 已保存的 provider/profile 定义与凭证 |
-| `~/.vibearound/profile-state/<id>/` | profile 启动时渲染出的配置文件 |
+| `~/.vibearound/profiles/<id>.json` | 已保存的 model profile 定义与凭证 |
+| `~/.vibearound/profile-state/<id>/` | 带 model profile 的 Agent Launch 渲染出的配置文件 |
 | `~/.vibearound/launcher.json` | 首选终端应用与启动 workspace |
 
 内置 provider catalog 目前包含 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Google Gemini、Azure OpenAI 和 Custom。
@@ -218,9 +218,9 @@ Web/MCP 访问的认证状态不在 `settings.json` 中。当前 daemon token �
   settings.json          # 主配置
   auth.json              # 当前 daemon auth token + port
   launcher.json          # 终端 + 启动 workspace 偏好
-  profiles/              # 已保存 API profiles
+  profiles/              # 已保存 model profiles
     openrouter-main.json
-  profile-state/         # profile 启动时渲染出的配置/env 文件
+  profile-state/         # 带 model profile 的 Agent Launch 渲染出的配置/env 文件
   workspaces/            # 内置工作空间目录
   plugins/               # 频道插件二进制
     telegram/
@@ -240,7 +240,7 @@ Web/MCP 访问的认证状态不在 `settings.json` 中。当前 daemon token �
 
 - [频道配置](Channel-Configuration-CN)
 - [频道插件](Channel-Plugins-CN)
-- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
+- [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)
 - [隧道配置](Tunnel-Configuration-CN)
 - [认证与访问控制](Authentication-CN)
 - [支持的 Agent](Supported-Agents-CN)

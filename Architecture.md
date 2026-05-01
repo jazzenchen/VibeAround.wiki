@@ -49,7 +49,7 @@ The repository is centered on the `src/` workspace:
 |---|---|
 | `src/core` | Shared Rust runtime: agents, conversations, channels, PTY, previews, tunnels, auth, profiles, config |
 | `src/server` | Axum web server for `/va/`, APIs, WebSockets, MCP tools, pairing, and preview proxying |
-| `src/desktop` | Tauri shell, desktop IPC commands, onboarding orchestration, profile launch integration |
+| `src/desktop` | Tauri shell, desktop IPC commands, onboarding orchestration, model-profile Agent Launch integration |
 | `src/desktop-ui` | React/Vite desktop UI shown inside the Tauri window |
 | `src/web` | React/Vite browser dashboard served under `/va/` |
 | `src/shared/client-ts` | Shared TypeScript client helpers and wire types |
@@ -129,8 +129,8 @@ Plugins can query the host for agent capabilities via extension methods such as 
 
 Main areas:
 
-- **Onboarding** — first-run wizard for Quick Launch, channels, tunnel, and install tasks
-- **Launch** — direct CLI launch, saved API profiles, terminal choice, workspace choice, Quick Launch defaults
+- **Onboarding** — first-run wizard for Agent Launch, channels, tunnel, and install tasks
+- **Launch** — direct agent launch, saved model profiles, terminal choice, workspace choice, Agent Launch defaults
 - **Status** — runtime monitoring for agents, channels, and tunnels
 - **Previews** — active Live Preview sessions
 - **Workspaces** — manage workspace paths and set default

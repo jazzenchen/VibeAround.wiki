@@ -103,7 +103,7 @@ standalone server 使用和桌面应用相同的 runtime。它会读取 `~/.vibe
 2. 把启用的频道插件安装到 `~/.vibearound/plugins/<channel>/`。
 3. 安装或登录要使用的 Agent CLI。
 4. 如果希望 Agent 调用 VibeAround 的 preview、Markdown preview、workspace 注册或 handover 工具，手动把 MCP/skill 集成写入 Agent 配置。
-5. 如果不使用 Launch UI，但希望使用带 profile 的启动，手动创建 profile JSON 文件。
+5. 如果不使用 Agent Launch UI，但希望使用带 model profile 的 Agent Launch，手动创建 model profile JSON 文件。
 
 ### 最小 server-only 配置
 
@@ -180,9 +180,9 @@ http://127.0.0.1:12358/va/mcp?token=<token>
 url = "http://127.0.0.1:12358/va/mcp"
 ```
 
-### 手动创建 profiles
+### 手动创建 model profiles
 
-已保存的 profile 位于 `~/.vibearound/profiles/<id>.json`。完整字段说明、provider 矩阵，以及 Claude Code、Codex、Gemini CLI、OpenCode 的常见示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。一个最小 OpenRouter profile 示例：
+已保存的 model profile 位于 `~/.vibearound/profiles/<id>.json`。完整字段说明、provider 矩阵，以及 Claude Code、Codex、Gemini CLI、OpenCode 的常见示例见 [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)。一个最小 OpenRouter profile 示例：
 
 ```json
 {
@@ -217,12 +217,12 @@ url = "http://127.0.0.1:12358/va/mcp"
 
 首次启动桌面应用时，会自动进入引导向导：
 
-1. **Quick Launch** — 选择启用的 Agent、默认 Agent，并可选创建第三方 API profile。
+1. **Agent Launch** — 选择启用的 Agent、默认 Agent，并可选创建第三方 model profile。
 2. **频道** — 配置要激活的 IM 插件：Telegram、飞书/Lark、Discord、Slack、微信、钉钉、企业微信、QQ 频道。
 3. **隧道** — 选择 ngrok、localtunnel、Cloudflare 或 "None"。隧道会把 Web 控制台和预览暴露到 localhost 之外。
 4. **确认** — 安装所需的 Agent 集成、频道插件、MCP 配置与 Skill。
 
-引导完成后，桌面应用会启动已配置服务。**Launch** 用于 CLI 启动与 API profile，**Status** 查看运行状态，**Previews** 查看活跃预览链接，**Workspaces** 管理项目路径。
+引导完成后，桌面应用会启动已配置服务。**Launch** 用于 Agent Launch 与 model profile，**Status** 查看运行状态，**Previews** 查看活跃预览链接，**Workspaces** 管理项目路径。
 
 ## 保护公网 URL
 
@@ -243,9 +243,9 @@ url = "http://127.0.0.1:12358/va/mcp"
 
 插件源码仓库位于 GitHub `jazzenchen/` 组织下，公共 SDK 发布为 [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk)。
 
-### Quick Launch profiles
+### Agent Launch 使用的 model profiles
 
-已保存的 profile 位于 `~/.vibearound/profiles/<id>.json`。profile 存储 provider 信息、认证方式、凭证、支持的 API type，以及模型/base URL 覆盖。启动偏好位于 `~/.vibearound/launcher.json`；渲染后的 profile 状态写入 `~/.vibearound/profile-state/`。profile 格式和常见 provider 示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。
+已保存的 model profile 位于 `~/.vibearound/profiles/<id>.json`。model profile 存储 provider 信息、认证方式、凭证、支持的 API type，以及模型/base URL 覆盖。启动偏好位于 `~/.vibearound/launcher.json`；渲染后的 profile 状态写入 `~/.vibearound/profile-state/`。model profile 格式和常见 provider 示例见 [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)。
 
 ### 工作空间
 
@@ -283,7 +283,7 @@ url = "http://127.0.0.1:12358/va/mcp"
 
 - [架构说明](Architecture-CN)
 - [支持的 Agent](Supported-Agents-CN)
-- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
+- [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)
 - [频道插件](Channel-Plugins-CN)
 - [隧道配置](Tunnel-Configuration-CN)
 - [认证与访问控制](Authentication-CN)

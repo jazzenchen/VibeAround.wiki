@@ -3,7 +3,7 @@
 VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下入口访问：
 
 - **桌面应用**（Tauri）— 安装配置与服务管理
-- **Web 控制台** — Web Terminal、Web Chat、实时预览、可带 profile 的终端启动
+- **Web 控制台** — Web Terminal、Web Chat、实时预览、可带 model profile 的 Agent Launch
 - **IM 频道插件**（Telegram、飞书、Discord、Slack、微信、钉钉、企业微信、QQ 频道）
 
 日常使用中最常用的两条入口是 **任意 IM** 和 **Web Terminal**，两者访问的都是同一个本地 Agent、同一个 workspace。按场景选择即可。
@@ -17,7 +17,7 @@ VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下�
 首次启动时显示。流程：
 
 - 启用 Agent 并设置默认 Agent（Claude Code、Codex CLI、Cursor CLI、Gemini CLI、Kiro CLI、Qwen Code、OpenCode）
-- 可选创建 Quick Launch 使用的 API profile
+- 可选创建 Agent Launch 使用的 model profile
 - 配置频道插件（每个频道有各自的鉴权方式：Bot Token、应用凭证、二维码登录）
 - 选择隧道后端（ngrok、localtunnel、Cloudflare），或选择 "None"
 - 复核工作空间配置
@@ -27,13 +27,13 @@ VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下�
 桌面端的日常启动入口：
 
 - 从配置好的 workspace 直接启动支持的 CLI
-- 为 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Gemini、Azure OpenAI 或自定义 endpoint 保存 API profile
-- 为每个支持的 Agent 选择默认 Quick Launch profile
+- 为 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Gemini、Azure OpenAI 或自定义 endpoint 保存 model profile
+- 为每个支持的 Agent 选择默认 Agent Launch model profile
 - 在支持的平台选择拉起的终端应用（macOS 的 Terminal.app / iTerm2，Windows 的 PowerShell / Command Prompt）
 
-带 profile 的启动目标目前覆盖 Claude Code、Codex、Gemini CLI 与 OpenCode，具体取决于 provider 支持的 API 类型。
+带 model profile 的 Agent Launch 目标目前覆盖 Claude Code、Codex、Gemini CLI 与 OpenCode，具体取决于 provider 支持的 API 类型。
 
-profile 字段、provider 兼容性与手动 JSON 示例见 [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)。
+model profile 字段、provider 兼容性与手动 JSON 示例见 [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)。
 
 ### Status 页签
 
@@ -71,7 +71,7 @@ profile 字段、provider 兼容性与手动 JSON 示例见 [Profiles 与 Quick 
 - 标准 xterm 兼容渲染
 - 移动端内置命令面板，`ESC`、`Ctrl`、方向键、Tab 等特殊按键一键输入 — 手机上也能流畅使用
 - 可选搭配 tmux — 关闭浏览器后会话依然保留
-- 可直接在浏览器 PTY 中启动配置好的 CLI 和已保存 profile
+- 可直接在浏览器 PTY 中启动配置好的 CLI 和已保存 model profile
 
 tmux 部分详见 [Tmux 指南](Tmux-Guide-CN)。
 
@@ -126,7 +126,7 @@ Web 控制台是响应式的，可以在手机浏览器上正常工作。配合�
 
 - [架构说明](Architecture-CN)
 - [频道插件](Channel-Plugins-CN)
-- [Profiles 与 Quick Launch](Profiles-and-Quick-Launch-CN)
+- [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)
 - [隧道配置](Tunnel-Configuration-CN)
 - [认证与访问控制](Authentication-CN)
 - [Tmux 指南](Tmux-Guide-CN)

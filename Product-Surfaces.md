@@ -3,7 +3,7 @@
 VibeAround is intentionally multi-surface. The same Rust runtime is reachable from:
 
 - A **desktop app** (Tauri) for setup and service management
-- A **web dashboard** that hosts the Web Terminal, Web Chat, Live Preview, and profile-aware terminal launches
+- A **web dashboard** that hosts the Web Terminal, Web Chat, Live Preview, and agent launches with model profiles
 - **IM channel plugins** (Telegram, Feishu, Discord, Slack, WeChat, DingTalk, WeCom, QQ Bot)
 
 The two surfaces that matter most in day-to-day use are **any IM app** and the **Web Terminal** — both give you full access to the same local agent and the same workspace. Pick the one that fits the moment.
@@ -17,7 +17,7 @@ Primary control surface for setup and runtime management. It does not replace th
 Shown on first launch. Walks through:
 
 - Enabling agents and picking a default (Claude Code, Codex CLI, Cursor CLI, Gemini CLI, Kiro CLI, Qwen Code, OpenCode)
-- Creating optional API profiles for Quick Launch
+- Creating optional model profiles for Agent Launch
 - Configuring channel plugins (each has its own auth flow: bot tokens, app credentials, QR login)
 - Picking a tunnel provider (ngrok, localtunnel, Cloudflare) or choosing "None"
 - Reviewing workspace configuration
@@ -27,13 +27,13 @@ Shown on first launch. Walks through:
 Day-to-day desktop launch surface:
 
 - Directly launch supported CLIs from the configured workspace
-- Save API profiles for providers such as Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Gemini, Azure OpenAI, or custom endpoints
-- Pick which profile should be the Quick Launch default for each supported agent
+- Save model profiles for providers such as Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Gemini, Azure OpenAI, or custom endpoints
+- Pick which model profile should be the Agent Launch default for each supported agent
 - Choose the terminal app used for launch where supported (Terminal.app / iTerm2 on macOS, PowerShell / Command Prompt on Windows)
 
-Profile-backed launch targets currently cover Claude Code, Codex, Gemini CLI, and OpenCode, depending on the provider API shape.
+Model-profile agent launch targets currently cover Claude Code, Codex, Gemini CLI, and OpenCode, depending on the provider API shape.
 
-See [Profiles and Quick Launch](Profiles-and-Quick-Launch) for profile fields, provider compatibility, and manual JSON examples.
+See [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch) for model profile fields, provider compatibility, and manual JSON examples.
 
 ### Status tab
 
@@ -71,7 +71,7 @@ A full shell in the browser with:
 - Standard xterm-compatible rendering
 - An on-screen command pad on mobile for one-tap `ESC`, `Ctrl`, arrow keys, tab, etc. — useful when working from a phone
 - Optional tmux integration — pair with tmux and your sessions stay alive after you close the browser
-- Direct launch of configured CLIs and saved profiles into browser PTY sessions
+- Direct agent launch with configured CLIs and saved model profiles into browser PTY sessions
 
 See [Tmux Guide](Tmux-Guide) for the tmux side of things.
 
@@ -126,7 +126,7 @@ The web dashboard is responsive and works on mobile browsers. When accessed via 
 
 - [Architecture](Architecture)
 - [Channel Plugins](Channel-Plugins)
-- [Profiles and Quick Launch](Profiles-and-Quick-Launch)
+- [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch)
 - [Tunnel Configuration](Tunnel-Configuration)
 - [Authentication](Authentication)
 - [Tmux Guide](Tmux-Guide)

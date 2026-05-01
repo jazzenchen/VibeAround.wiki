@@ -103,7 +103,7 @@ Manual setup responsibilities:
 2. Install any channel plugins you enable under `~/.vibearound/plugins/<channel>/`.
 3. Install or authenticate the agent CLIs you plan to use.
 4. Add MCP/skill integration to agent configs manually if you want agents to call VibeAround tools such as preview, markdown preview, workspace registration, or handover.
-5. Create profile JSON files manually if you want profile-backed launches without using the Launch UI.
+5. Create model profile JSON files manually if you want Agent Launch with a model profile without using the Agent Launch UI.
 
 ### Minimal server-only settings
 
@@ -180,9 +180,9 @@ Agent config formats differ. See [Supported Agents](Supported-Agents#per-agent-i
 url = "http://127.0.0.1:12358/va/mcp"
 ```
 
-### Manual profiles
+### Manual model profiles
 
-Saved profiles live at `~/.vibearound/profiles/<id>.json`. See [Profiles and Quick Launch](Profiles-and-Quick-Launch) for the full field reference, provider matrix, and examples for Claude Code, Codex, Gemini CLI, and OpenCode. A minimal OpenRouter profile looks like:
+Saved model profiles live at `~/.vibearound/profiles/<id>.json`. See [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch) for the full field reference, provider matrix, and examples for Claude Code, Codex, Gemini CLI, and OpenCode. A minimal OpenRouter profile looks like:
 
 ```json
 {
@@ -217,12 +217,12 @@ Then point an agent at it from `settings.json`:
 
 On first launch the desktop app runs an onboarding wizard:
 
-1. **Quick Launch** — choose enabled agents, pick a default, and optionally create API profiles for provider-backed launches.
+1. **Agent Launch** — choose enabled agents, pick a default agent, and optionally create model profiles for provider-backed launches.
 2. **Channels** — configure IM plugins you want active: Telegram, Feishu/Lark, Discord, Slack, WeChat, DingTalk, WeCom, or QQ Bot.
 3. **Tunnel** — select ngrok, localtunnel, Cloudflare, or "None". Tunnels expose the web dashboard and previews beyond localhost.
 4. **Confirm** — install required integrations, channel plugins, MCP entries, and skills.
 
-After onboarding, the desktop app starts the configured services. Use **Launch** for CLI launches and API profiles, **Status** for runtime state, **Previews** for active preview links, and **Workspaces** for project paths.
+After onboarding, the desktop app starts the configured services. Use **Launch** for Agent Launch and model profiles, **Status** for runtime state, **Previews** for active preview links, and **Workspaces** for project paths.
 
 ## Securing public URLs
 
@@ -243,9 +243,9 @@ Each plugin directory contains a `plugin.json` manifest and a `dist/main.js` ent
 
 Channel plugin source repos live under the `jazzenchen/` GitHub org. The shared SDK is published to npm as [@vibearound/plugin-channel-sdk](https://www.npmjs.com/package/@vibearound/plugin-channel-sdk).
 
-### Quick Launch profiles
+### Model profiles for Agent Launch
 
-Saved profiles live in `~/.vibearound/profiles/<id>.json`. A profile stores provider metadata, auth mode, credentials, API type support, and model/base URL overrides. Launch preferences live in `~/.vibearound/launcher.json`; rendered profile state is written under `~/.vibearound/profile-state/`. The profile format and common provider examples are covered in [Profiles and Quick Launch](Profiles-and-Quick-Launch).
+Saved model profiles live in `~/.vibearound/profiles/<id>.json`. A model profile stores provider metadata, auth mode, credentials, API type support, and model/base URL overrides. Launch preferences live in `~/.vibearound/launcher.json`; rendered profile state is written under `~/.vibearound/profile-state/`. The model profile format and common provider examples are covered in [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch).
 
 ### Workspaces
 
@@ -283,7 +283,7 @@ Set `tunnel.provider` in `settings.json`. Valid values: `"none"`, `"localtunnel"
 
 - [Architecture](Architecture)
 - [Supported Agents](Supported-Agents)
-- [Profiles and Quick Launch](Profiles-and-Quick-Launch)
+- [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch)
 - [Channel Plugins](Channel-Plugins)
 - [Tunnel Configuration](Tunnel-Configuration)
 - [Authentication](Authentication)

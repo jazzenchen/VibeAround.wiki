@@ -1,12 +1,12 @@
-# Profiles and Quick Launch
+# Model Profiles and Agent Launch
 
-Profiles are saved provider credentials that VibeAround can apply when launching an agent CLI. They are useful when you want Claude Code, Codex, Gemini CLI, or OpenCode to start with a specific third-party API provider, model, base URL, and key.
+Model profiles are saved provider and model credentials that VibeAround can apply when launching an agent CLI. They are useful when you want Claude Code, Codex, Gemini CLI, or OpenCode to start with a specific third-party API provider, model, base URL, and key.
 
-The desktop **Launch** tab is the easiest way to create profiles. Server-only users can create the same files manually under `~/.vibearound/profiles/`.
+The desktop **Launch** tab is the Agent Launch UI and is the easiest way to create model profiles. Server-only users can create the same files manually under `~/.vibearound/profiles/`.
 
-## What a profile controls
+## What a model profile controls
 
-A profile can provide:
+A model profile can provide:
 
 - API provider metadata, such as OpenRouter, Moonshot/Kimi, DeepSeek, Gemini, Azure OpenAI, or Custom
 - Auth mode and credentials, currently usually `api_key`
@@ -14,11 +14,11 @@ A profile can provide:
 - Optional per-API overrides such as `model`, `base_url`, and `reasoning_effort`
 - Default launch mapping through `settings.json` `default_profiles`
 
-Profiles are not the same as channels. Channels connect VibeAround to IM platforms; profiles configure agent CLI launches.
+Model profiles are not the same as channels. Channels connect VibeAround to IM platforms; model profiles configure agent CLI launches.
 
 ## Choosing `api_types`
 
-The most important field is `api_types`. It decides which launch targets a profile can support.
+The most important field is `api_types`. It decides which agent launch targets a model profile can support.
 
 | `api_type` | Use it for | Launch targets |
 |---|---|---|
@@ -27,7 +27,7 @@ The most important field is `api_types`. It decides which launch targets a profi
 | `openai-chat` | OpenAI Chat Completions compatible providers | Codex, OpenCode |
 | `gemini` | Google Gemini API compatible providers | Gemini CLI |
 
-A profile can include more than one API type if the provider supports them. For example, Moonshot/Kimi supports both `anthropic` and `openai-chat`, so one profile can launch Claude Code and Codex.
+A model profile can include more than one API type if the provider supports them. For example, Moonshot/Kimi supports both `anthropic` and `openai-chat`, so one model profile can launch Claude Code and Codex.
 
 ## Built-in providers
 
@@ -43,7 +43,7 @@ A profile can include more than one API type if the provider supports them. For 
 | `azure` | Azure OpenAI | `openai-responses` | Requires `base_url` and `model` overrides |
 | `custom` | Custom | `anthropic`, `openai-responses`, `openai-chat` | Requires the base URL and model you want to use |
 
-## Filling the Launch UI
+## Filling the Agent Launch UI
 
 In the desktop app:
 
@@ -55,8 +55,8 @@ In the desktop app:
 6. Fill the API key.
 7. Choose or type a model.
 8. Override the base URL only when needed, such as Azure OpenAI or Custom.
-9. Save the profile.
-10. Use the star/default control on a launch card to make it the Quick Launch default for an agent.
+9. Save the model profile.
+10. Use the star/default control on an Agent Launch card to make it the default model profile for that agent.
 
 Good defaults:
 
@@ -65,9 +65,9 @@ Good defaults:
 - Codex with Azure OpenAI: choose `openai-responses`, then fill Azure base URL, deployment/model, and optional reasoning effort.
 - Gemini CLI with Google Gemini: choose `gemini`.
 
-## Profile file format
+## Model profile file format
 
-Manual profiles are JSON files at:
+Manual model profiles are JSON files at:
 
 ```text
 ~/.vibearound/profiles/<id>.json
@@ -81,13 +81,13 @@ Fields:
 | `label` | yes | Display name in the UI |
 | `provider` | yes | Provider id from the built-in provider table |
 | `auth_mode` | yes | Usually `api_key` |
-| `api_types` | yes | API shapes this profile supports |
+| `api_types` | yes | API shapes this model profile supports |
 | `credentials.api_key` | yes for API key auth | Provider API key |
 | `overrides.<api_type>.model` | recommended | Model/deployment to use |
 | `overrides.<api_type>.base_url` | sometimes | Required when the provider default is empty or you need a custom endpoint |
 | `overrides.<api_type>.reasoning_effort` | optional | Used by `openai-responses`; common values are `low`, `medium`, `high` |
 
-Profile files contain secrets. Keep them out of git.
+Model profile files contain secrets. Keep them out of git.
 
 ## Example: Moonshot/Kimi for Claude and Codex
 
@@ -114,7 +114,7 @@ Profile files contain secrets. Keep them out of git.
 }
 ```
 
-Use it as default:
+Use it as the default for Agent Launch:
 
 ```json
 {
@@ -148,7 +148,7 @@ Use it as default:
 }
 ```
 
-Use it as default:
+Use it as the default for Agent Launch:
 
 ```json
 {
@@ -185,7 +185,7 @@ Azure OpenAI uses the `openai-responses` API type and requires a concrete base U
 }
 ```
 
-Use it as default:
+Use it as the default for Agent Launch:
 
 ```json
 {
@@ -218,7 +218,7 @@ Use it as default:
 }
 ```
 
-Use it as default:
+Use it as the default for Agent Launch:
 
 ```json
 {

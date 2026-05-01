@@ -108,7 +108,7 @@ bun run plugins:build
 | Linux | ✅ | ✅（x64 AppImage / deb） |
 | Windows | ✅ | ✅（x64 setup / MSI） |
 
-应用整体跨平台，但少量行为按平台实现。桌面 Quick Launch 的终端拉起目前主要面向 macOS 与 Windows 终端应用；Linux 用户仍可使用应用、Web 控制台、Web Terminal、IM 频道与源码构建。
+应用整体跨平台，但少量行为按平台实现。桌面 Agent Launch 的终端拉起目前主要面向 macOS 与 Windows 终端应用；Linux 用户仍可使用应用、Web 控制台、Web Terminal、IM 频道与源码构建。
 
 ## 相关页面
 

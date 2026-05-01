@@ -1,12 +1,12 @@
-# Profiles 与 Quick Launch
+# Model Profiles 与 Agent Launch
 
-Profile 是 VibeAround 保存的一组 provider 凭证。启动 Agent CLI 时，VibeAround 可以把这组凭证、模型、base URL 和配置文件应用到 Claude Code、Codex、Gemini CLI 或 OpenCode。
+Model profile 是 VibeAround 保存的一组 provider、模型与凭证配置。启动 Agent CLI 时，VibeAround 可以把这组凭证、模型、base URL 和配置文件应用到 Claude Code、Codex、Gemini CLI 或 OpenCode。
 
-桌面端 **Launch** 页签是最简单的创建方式。不使用桌面 UI 的用户，也可以在 `~/.vibearound/profiles/` 下手动创建同样的 JSON 文件。
+桌面端 **Launch** 页签就是 Agent Launch UI，也是最简单的创建方式。不使用桌面 UI 的用户，也可以在 `~/.vibearound/profiles/` 下手动创建同样的 JSON 文件。
 
-## Profile 控制什么
+## Model profile 控制什么
 
-一个 profile 可以控制：
+一个 model profile 可以控制：
 
 - API provider，例如 OpenRouter、Moonshot/Kimi、DeepSeek、Gemini、Azure OpenAI 或 Custom
 - 认证方式和凭证，目前通常是 `api_key`
@@ -14,11 +14,11 @@ Profile 是 VibeAround 保存的一组 provider 凭证。启动 Agent CLI 时，
 - 每种 API 形态的覆盖项，例如 `model`、`base_url`、`reasoning_effort`
 - `settings.json` 里的默认启动映射：`default_profiles`
 
-Profile 和频道不是一回事。频道负责连接 Telegram、飞书、Slack 等 IM；profile 负责配置 Agent CLI 的启动凭证。
+Model profile 和频道不是一回事。频道负责连接 Telegram、飞书、Slack 等 IM；model profile 负责配置 Agent CLI 的启动凭证。
 
 ## 怎么选 `api_types`
 
-最重要的字段是 `api_types`。它决定这个 profile 能启动哪些 Agent。
+最重要的字段是 `api_types`。它决定这个 model profile 能启动哪些 Agent。
 
 | `api_type` | 适用接口 | 可启动目标 |
 |---|---|---|
@@ -27,7 +27,7 @@ Profile 和频道不是一回事。频道负责连接 Telegram、飞书、Slack 
 | `openai-chat` | OpenAI Chat Completions compatible provider | Codex、OpenCode |
 | `gemini` | Google Gemini API compatible provider | Gemini CLI |
 
-如果 provider 支持多个 API type，一个 profile 可以同时写多个。例如 Moonshot/Kimi 支持 `anthropic` 和 `openai-chat`，同一个 profile 就可以启动 Claude Code 和 Codex。
+如果 provider 支持多个 API type，一个 model profile 可以同时写多个。例如 Moonshot/Kimi 支持 `anthropic` 和 `openai-chat`，同一个 model profile 就可以启动 Claude Code 和 Codex。
 
 ## 内置 providers
 
@@ -43,7 +43,7 @@ Profile 和频道不是一回事。频道负责连接 Telegram、飞书、Slack 
 | `azure` | Azure OpenAI | `openai-responses` | 需要填写 `base_url` 和 `model` 覆盖 |
 | `custom` | Custom | `anthropic`, `openai-responses`, `openai-chat` | 需要自己填写 base URL 和 model |
 
-## Launch UI 怎么填
+## Agent Launch UI 怎么填
 
 桌面应用中：
 
@@ -55,8 +55,8 @@ Profile 和频道不是一回事。频道负责连接 Telegram、飞书、Slack 
 6. 填 API key。
 7. 选择或输入 model。
 8. 只有需要自定义 endpoint 时才覆盖 base URL，例如 Azure OpenAI 或 Custom。
-9. 保存 profile。
-10. 在 launch card 上用默认/星标按钮，把它设为某个 Agent 的 Quick Launch 默认 profile。
+9. 保存 model profile。
+10. 在 Agent Launch card 上用默认/星标按钮，把它设为某个 Agent 的默认 model profile。
 
 常见选择：
 
@@ -65,9 +65,9 @@ Profile 和频道不是一回事。频道负责连接 Telegram、飞书、Slack 
 - Codex + Azure OpenAI：选 `openai-responses`，然后填 Azure base URL、deployment/model 和可选 reasoning effort。
 - Gemini CLI + Google Gemini：选 `gemini`。
 
-## Profile 文件格式
+## Model profile 文件格式
 
-手动创建 profile 时，文件路径是：
+手动创建 model profile 时，文件路径是：
 
 ```text
 ~/.vibearound/profiles/<id>.json
@@ -81,13 +81,13 @@ Profile 和频道不是一回事。频道负责连接 Telegram、飞书、Slack 
 | `label` | 是 | UI 里显示的名称 |
 | `provider` | 是 | 内置 provider 表里的 provider id |
 | `auth_mode` | 是 | 通常是 `api_key` |
-| `api_types` | 是 | 这个 profile 支持的 API 形态 |
+| `api_types` | 是 | 这个 model profile 支持的 API 形态 |
 | `credentials.api_key` | API key 模式必填 | provider API key |
 | `overrides.<api_type>.model` | 建议填写 | 使用的 model/deployment |
 | `overrides.<api_type>.base_url` | 视情况 | provider 默认值为空或需要自定义 endpoint 时填写 |
 | `overrides.<api_type>.reasoning_effort` | 可选 | `openai-responses` 使用；常见值 `low`、`medium`、`high` |
 
-Profile 文件包含密钥，不要提交到 git。
+Model profile 文件包含密钥，不要提交到 git。
 
 ## 示例：Moonshot/Kimi 同时用于 Claude 和 Codex
 
@@ -114,7 +114,7 @@ Profile 文件包含密钥，不要提交到 git。
 }
 ```
 
-设为默认：
+设为 Agent Launch 默认：
 
 ```json
 {
@@ -148,7 +148,7 @@ Profile 文件包含密钥，不要提交到 git。
 }
 ```
 
-设为默认：
+设为 Agent Launch 默认：
 
 ```json
 {
@@ -185,7 +185,7 @@ Azure OpenAI 使用 `openai-responses`，必须填写具体 base URL 和 deploym
 }
 ```
 
-设为默认：
+设为 Agent Launch 默认：
 
 ```json
 {
@@ -218,7 +218,7 @@ Azure OpenAI 使用 `openai-responses`，必须填写具体 base URL 和 deploym
 }
 ```
 
-设为默认：
+设为 Agent Launch 默认：
 
 ```json
 {
