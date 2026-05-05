@@ -16,6 +16,7 @@ VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下�
 
 首次启动时显示。流程：
 
+- 选择本次优先配置的目标：Coding Agent 启动、IM 对接、Tunnel，或任意组合。跳过的流程之后仍可在桌面应用里随时配置。
 - 启用 Agent 并设置默认 Agent（Claude Code、Codex CLI、Cursor CLI、Gemini CLI、Kiro CLI、Qwen Code、OpenCode）
 - 可选创建 Agent Launch 使用的 model profile
 - 配置频道插件（每个频道有各自的鉴权方式：Bot Token、应用凭证、二维码登录）
@@ -29,9 +30,10 @@ VibeAround 有意设计为多入口。同一个 Rust Runtime 可以通过以下�
 - 从配置好的 workspace 直接启动支持的 CLI
 - 为 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Gemini、Azure OpenAI 或自定义 endpoint 保存 model profile
 - 为每个支持的 Agent 选择默认 Agent Launch model profile
-- 在支持的平台选择拉起的终端应用（macOS 的 Terminal.app / iTerm2，Windows 的 PowerShell / Command Prompt）
+- 在支持的平台选择拉起的终端应用（macOS 的 Terminal.app / iTerm2、Windows 的 PowerShell，以及常见 Linux 终端）
+- 复制用于手动配置客户端的本地 API proxy 设置
 
-带 model profile 的 Agent Launch 目标目前覆盖 Claude Code、Codex、Gemini CLI 与 OpenCode，具体取决于 provider 支持的 API 类型。
+带 model profile 的 Agent Launch 目标目前覆盖 Claude Code、Codex、Gemini CLI 与 OpenCode，具体取决于 provider 支持的 API 类型。proxy-backed profile 路由目前主要面向 Claude Code 和 Codex。
 
 model profile 字段、provider 兼容性与手动 JSON 示例见 [Model Profiles 与 Agent Launch](Model-Profiles-and-Agent-Launch-CN)。
 

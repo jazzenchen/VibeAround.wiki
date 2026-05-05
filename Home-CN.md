@@ -2,13 +2,14 @@
 
 VibeAround 让你从熟悉的入口访问本地 AI 编程 Agent（Claude Code、Codex、Cursor、Gemini CLI...）：桌面控制台、带完整终端的浏览器控制台，以及 Telegram、Slack、飞书、Discord、微信、钉钉、企业微信、QQ 频道等 IM。底层是同一个 runtime、同一个 workspace，只是入口不同。
 
-桌面应用是一个基于 Tauri 的轻量应用，负责引导、model profile、凭证、工作空间、隧道与服务管理。Agent 和 IM 频道都通过注册表驱动，按需启用。
+桌面应用是一个基于 Tauri 的轻量应用，负责引导、model profile、凭证、工作空间、隧道、本地 API proxy 路由与服务管理。Agent 和 IM 频道都通过注册表驱动，按需启用。
 
 ## 核心能力
 
 - **在任意 IM 里和本地 Agent 对话** — 在 Telegram、Slack、飞书、Discord、微信、钉钉、企业微信、QQ 频道里直接 DM，即可完成写代码、执行命令、启动服务等完整编程流程
 - **浏览器 Web 控制台** — `/va/` 下包含 Web Terminal、Web Chat、实时预览、终端标签、带 model profile 的 Agent Launch 与移动端命令面板
 - **Agent Launch 与 model profile** — 可直接启动 Agent CLI，也可带 Moonshot/Kimi、DeepSeek、OpenRouter、MiniMax、Z.AI/GLM、Gemini、Azure OpenAI 或自定义 endpoint 的凭证启动
+- **兼容客户端的本地 API proxy** — 为 Codex 和其他 OpenAI-compatible 客户端提供按 profile 生成的本地 endpoint，并包含 DeepSeek 等 provider 的特殊转译
 - **双向会话接力** — 终端中执行 `/handover`，在 IM 中执行 `/pickup <code>`，上下文随会话一起迁移
 - **对话中途切换 Agent** — `/switch claude`、`/switch codex` 等，无需重启 VibeAround
 - **实时预览** — 将开发服务器或渲染后的 Markdown/HTML 通过短时效链接分享
@@ -38,15 +39,19 @@ VibeAround 让你从熟悉的入口访问本地 AI 编程 Agent（Claude Code、
 
 ## 当前分发
 
-- **macOS** — Releases 页面提供 Apple Silicon DMG
-- **Windows** — Releases 页面提供 x64 安装包
-- **Linux / Ubuntu** — Releases 页面提供 x64 AppImage 与 deb
-- **源码构建** — macOS、Windows、Linux 均可用 Rust、Bun、Node.js 从源码运行
+最新版本：[VibeAround v0.5.5](https://github.com/jazzenchen/VibeAround/releases/tag/v0.5.5)
+
+| 平台 | 包 |
+|---|---|
+| macOS Apple Silicon | [DMG](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_arm64.dmg) |
+| Windows x64 | [Setup EXE](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_x64-setup.exe)、[MSI](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_x64_en-US.msi)、[免安装 ZIP](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround-win-0.5.5-portable.zip) |
+| Linux x64 | [AppImage](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_amd64.AppImage)、[deb](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_amd64.deb) |
+| 源码构建 | macOS、Windows、Linux 均可用 Rust、Bun、Node.js 从源码运行 |
 
 ## 已知限制
 
 - **macOS Intel 目前需要源码构建** — 公开发布的 macOS DMG 是 Apple Silicon 版本
-- **Linux Agent Launch 终端拉起有限制** — Linux 包可以运行应用和后端，但桌面终端拉起目前主要实现于 macOS 和 Windows
+- **Linux 终端拉起取决于桌面环境** — Agent Launch 会尝试 `xdg-terminal-exec`、`x-terminal-emulator`，以及 GNOME Terminal、Konsole、XFCE Terminal、xterm、Kitty、Alacritty、WezTerm 等常见终端
 - **会话不持久化** — Agent 会话保存在内存中，VibeAround 重启后丢失
 - **切换 Agent 会重置上下文** — `/switch` 会启动全新的 Agent，旧上下文不会传递
 - **公网 Web 访问需要隧道与配对** — 本地 `localhost` / `127.0.0.1` 访问直接信任；公网隧道域名按浏览器配对

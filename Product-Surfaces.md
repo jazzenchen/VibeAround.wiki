@@ -16,6 +16,7 @@ Primary control surface for setup and runtime management. It does not replace th
 
 Shown on first launch. Walks through:
 
+- Choosing which goals to configure first: coding agent launch, IM integration, tunnel, or any combination. Skipped flows can be configured later from the desktop app.
 - Enabling agents and picking a default (Claude Code, Codex CLI, Cursor CLI, Gemini CLI, Kiro CLI, Qwen Code, OpenCode)
 - Creating optional model profiles for Agent Launch
 - Configuring channel plugins (each has its own auth flow: bot tokens, app credentials, QR login)
@@ -29,9 +30,10 @@ Day-to-day desktop launch surface:
 - Directly launch supported CLIs from the configured workspace
 - Save model profiles for providers such as Moonshot/Kimi, DeepSeek, OpenRouter, MiniMax, Z.AI/GLM, Gemini, Azure OpenAI, or custom endpoints
 - Pick which model profile should be the Agent Launch default for each supported agent
-- Choose the terminal app used for launch where supported (Terminal.app / iTerm2 on macOS, PowerShell / Command Prompt on Windows)
+- Choose the terminal app used for launch where supported (Terminal.app / iTerm2 on macOS, PowerShell on Windows, and common Linux terminals)
+- Copy local API proxy settings for manually configured clients
 
-Model-profile agent launch targets currently cover Claude Code, Codex, Gemini CLI, and OpenCode, depending on the provider API shape.
+Model-profile agent launch targets currently cover Claude Code, Codex, Gemini CLI, and OpenCode, depending on the provider API shape. Proxy-backed profile routes currently focus on Claude Code and Codex.
 
 See [Model Profiles and Agent Launch](Model-Profiles-and-Agent-Launch) for model profile fields, provider compatibility, and manual JSON examples.
 

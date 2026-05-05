@@ -43,7 +43,7 @@ cd src
 bun run build
 ```
 
-This produces a Tauri bundle at `src/target/release/bundle/`. On macOS you get a DMG; on Linux an AppImage / deb; on Windows an MSI.
+This produces a Tauri bundle at `src/target/release/bundle/` for the current platform. On macOS you get a DMG; on Linux an AppImage / deb; on Windows installer bundles are produced by the Windows release job.
 
 ## Release distribution
 
@@ -52,10 +52,23 @@ Prebuilt packages are published on the [Releases page](https://github.com/jazzen
 | Platform | Published packages |
 |---|---|
 | macOS | Apple Silicon DMG |
-| Windows | x64 setup executable and MSI |
+| Windows | x64 setup executable, MSI, and portable ZIP |
 | Linux / Ubuntu | x64 AppImage and deb |
 
 Source builds are still useful for development, local testing, and unsupported architectures.
+
+## Release flow
+
+VibeAround releases are tagged from `dev`.
+
+1. Bump the version on `dev`, commit it, and create the `vX.Y.Z` tag on that commit.
+2. Push the tag. `.github/workflows/release.yml` builds Windows x64 and Ubuntu/Linux x64 packages in GitHub Actions.
+3. The Windows job uploads the setup executable, MSI, and a portable ZIP. The ZIP contains `VibeAround.exe`, `vibearound-hook.exe`, the packaged web dashboard, and the app icon.
+4. The Linux job uploads AppImage and deb packages.
+5. Build macOS locally with `./build.sh --arch native --bundles app,dmg`. The local script signs, notarizes, staples, and validates the DMG before it is attached to the release.
+6. Replace the generated draft release body with human-facing release notes, attach the macOS DMG, and publish.
+
+Windows and Linux are intentionally built in GitHub Actions so the platform-specific bundles and hook sidecar are produced in their native environment. macOS signing and notarization remain local because they use the Apple signing configuration from the release machine.
 
 ## Plugin builds
 
@@ -106,9 +119,9 @@ See the [SDK README](https://github.com/jazzenchen/vibearound-plugin-channel-sdk
 |---|---|---|
 | macOS | ✅ | ✅ (Apple Silicon DMG) |
 | Linux | ✅ | ✅ (x64 AppImage / deb) |
-| Windows | ✅ | ✅ (x64 setup / MSI) |
+| Windows | ✅ | ✅ (x64 setup / MSI / portable ZIP) |
 
-The app is cross-platform, but a few behaviors are platform-specific. Desktop Agent Launch terminal handoff currently targets macOS and Windows terminal apps; Linux users can still use the app, web dashboard, web terminal, IM channels, and source builds.
+The app is cross-platform, but a few behaviors are platform-specific. Desktop Agent Launch supports Terminal.app and iTerm2 on macOS, PowerShell on Windows, and common Linux terminals through `xdg-terminal-exec`, `x-terminal-emulator`, GNOME Terminal, Konsole, XFCE Terminal, xterm, Kitty, Alacritty, or WezTerm.
 
 ## Related pages
 

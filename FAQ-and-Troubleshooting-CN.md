@@ -153,7 +153,7 @@
 | 限制 | 详情 |
 |---|---|
 | macOS Intel 预编译 | 暂未发布；Intel Mac 需要源码构建 |
-| Linux Agent Launch | 桌面终端拉起目前主要面向 macOS/Windows |
+| Linux Agent Launch | 需要存在支持的终端命令，例如 `xdg-terminal-exec`、`x-terminal-emulator`、GNOME Terminal、Konsole、XFCE Terminal、xterm、Kitty、Alacritty 或 WezTerm |
 | 会话不持久化 | VibeAround 重启后丢失 |
 | 切换 Agent 会重置上下文 | 有意为之，若需连续性使用 `/handover` |
 | `/workspaces` 命令 | 尚未实现，仅桌面 UI 可用 |

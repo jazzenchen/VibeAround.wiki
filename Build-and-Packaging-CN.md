@@ -43,7 +43,7 @@ cd src
 bun run build
 ```
 
-产物会出现在 `src/target/release/bundle/`。macOS 生成 DMG，Linux 生成 AppImage / deb，Windows 生成 MSI。
+产物会出现在 `src/target/release/bundle/`，面向当前平台生成 bundle。macOS 生成 DMG，Linux 生成 AppImage / deb；Windows 安装包由 Windows release job 生成。
 
 ## 发布分发
 
@@ -52,10 +52,23 @@ bun run build
 | 平台 | 已发布包 |
 |---|---|
 | macOS | Apple Silicon DMG |
-| Windows | x64 setup 可执行文件与 MSI |
+| Windows | x64 setup 可执行文件、MSI 与免安装 ZIP |
 | Linux / Ubuntu | x64 AppImage 与 deb |
 
 源码构建仍适用于开发、本地测试和未覆盖架构。
+
+## 发布流程
+
+VibeAround 的 release tag 从 `dev` 分支打出。
+
+1. 在 `dev` 上 bump version，提交后在该 commit 上创建 `vX.Y.Z` tag。
+2. 推送 tag。`.github/workflows/release.yml` 会在 GitHub Actions 中构建 Windows x64 与 Ubuntu/Linux x64 包。
+3. Windows job 上传 setup 可执行文件、MSI 和免安装 ZIP。ZIP 中包含 `VibeAround.exe`、`vibearound-hook.exe`、打包后的 Web 控制台和应用图标。
+4. Linux job 上传 AppImage 与 deb。
+5. macOS 在本地执行 `./build.sh --arch native --bundles app,dmg`。本地脚本会对 DMG 签名、notarize、staple，并在上传前做校验。
+6. 将自动生成的 draft release 文案替换为面向用户的 release notes，附上 macOS DMG，然后发布。
+
+Windows 和 Linux 放在 GitHub Actions 构建，是为了在原生平台环境里生成对应 bundle 和 hook sidecar。macOS 签名与 notarization 保持本地执行，因为它依赖 release 机器上的 Apple 签名配置。
 
 ## 插件构建
 
@@ -106,9 +119,9 @@ bun run plugins:build
 |---|---|---|
 | macOS | ✅ | ✅（Apple Silicon DMG） |
 | Linux | ✅ | ✅（x64 AppImage / deb） |
-| Windows | ✅ | ✅（x64 setup / MSI） |
+| Windows | ✅ | ✅（x64 setup / MSI / 免安装 ZIP） |
 
-应用整体跨平台，但少量行为按平台实现。桌面 Agent Launch 的终端拉起目前主要面向 macOS 与 Windows 终端应用；Linux 用户仍可使用应用、Web 控制台、Web Terminal、IM 频道与源码构建。
+应用整体跨平台，但少量行为按平台实现。桌面 Agent Launch 在 macOS 支持 Terminal.app 与 iTerm2，在 Windows 支持 PowerShell，在 Linux 会通过 `xdg-terminal-exec`、`x-terminal-emulator`、GNOME Terminal、Konsole、XFCE Terminal、xterm、Kitty、Alacritty 或 WezTerm 等常见终端拉起。
 
 ## 相关页面
 

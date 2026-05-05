@@ -12,8 +12,8 @@ Prebuilt packages currently cover:
 
 | OS | Package | Notes |
 |---|---|---|
-| macOS | DMG | Apple Silicon build |
-| Windows | x64 setup / MSI | Installs the desktop app |
+| macOS | DMG | Apple Silicon build, signed and notarized |
+| Windows | x64 setup / MSI / portable ZIP | Installers register the desktop app; the ZIP can run without installation |
 | Linux / Ubuntu | x64 AppImage / deb | AppImage can be run directly; deb installs through the system package manager |
 
 Each agent still needs its own CLI credentials or login. VibeAround can install some ACP adapters on first use, but it does not replace vendor authentication.
@@ -44,7 +44,7 @@ Download the latest DMG from the Releases page, open it, and drag VibeAround int
 
 ### Windows
 
-Download either the setup executable or MSI from the Releases page and run it. First launch opens the onboarding wizard.
+Download the setup executable or MSI from the Releases page and run it. If you prefer not to install, download the portable ZIP, extract it, and run `VibeAround.exe` from the extracted directory. The portable ZIP also includes the `vibearound-hook.exe` sidecar used by terminal launch and handover flows.
 
 ### Linux / Ubuntu
 
@@ -60,6 +60,17 @@ or:
 ```bash
 sudo apt install ./VibeAround_*_amd64.deb
 ```
+
+### Direct v0.5.5 downloads
+
+| Platform | Asset |
+|---|---|
+| macOS Apple Silicon | [VibeAround_0.5.5_arm64.dmg](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_arm64.dmg) |
+| Windows x64 setup | [VibeAround_0.5.5_x64-setup.exe](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_x64-setup.exe) |
+| Windows x64 MSI | [VibeAround_0.5.5_x64_en-US.msi](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_x64_en-US.msi) |
+| Windows portable ZIP | [VibeAround-win-0.5.5-portable.zip](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround-win-0.5.5-portable.zip) |
+| Linux AppImage | [VibeAround_0.5.5_amd64.AppImage](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_amd64.AppImage) |
+| Linux deb | [VibeAround_0.5.5_amd64.deb](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_amd64.deb) |
 
 ## Run from source
 

@@ -29,6 +29,47 @@ The most important field is `api_types`. It decides which agent launch targets a
 
 A model profile can include more than one API type if the provider supports them. For example, Moonshot/Kimi supports both `anthropic` and `openai-chat`, so one model profile can launch Claude Code and Codex.
 
+## Direct launch vs local API proxy
+
+VibeAround can connect a model profile to an agent in two ways:
+
+| Route | What happens | Typical use |
+|---|---|---|
+| Direct profile launch | VibeAround renders the provider's environment variables or CLI config directly into the launched agent | The provider exposes the exact API shape the agent expects |
+| Local API proxy | The agent talks to `127.0.0.1:12358`; VibeAround decodes the client request, translates it into a universal event model, re-encodes it for the provider, and translates the provider response back | The provider API shape differs from the client, or the provider needs special compatibility handling |
+
+The Launch UI shows connection controls per profile and per supported client. Claude Code expects an Anthropic Messages-compatible route. Codex expects an OpenAI Responses-compatible route. If a profile cannot be used natively, enable **via proxy** and pick the target API type the provider actually supports.
+
+### Stable local API endpoints
+
+The profile connection dialog can copy a local endpoint for manual client configuration. The path shape is:
+
+```text
+http://127.0.0.1:12358/va/local-api/<profile-id>/<scope>/<target-api-type>/v1
+```
+
+For Anthropic-compatible clients, the copied base URL omits the trailing `/v1` because those clients append `/v1/messages` themselves:
+
+```text
+http://127.0.0.1:12358/va/local-api/<profile-id>/<scope>/<target-api-type>
+```
+
+`scope` is a caller label used to keep proxy state separate between manual clients or projects. It must be 1-128 characters and contain only ASCII letters, digits, `.`, `_`, or `-`.
+
+When a request enters a manual local API endpoint, VibeAround uses the API key stored in the selected profile for the upstream provider request. Client-side API key fields are still accepted for clients that require one, but the stored profile credential is the source of truth for manual endpoints.
+
+### DeepSeek compatibility
+
+DeepSeek is handled by the built-in provider adapter rather than a plugin. When a DeepSeek profile is routed through the local API proxy, VibeAround:
+
+- converts OpenAI Responses, OpenAI Chat Completions, and Anthropic Messages requests/responses through the shared AI API proxy translators
+- repairs tool-call history so every assistant tool call is followed by the matching tool output before the request reaches DeepSeek
+- enables or disables DeepSeek `thinking` according to the profile settings
+- stores and replays DeepSeek `reasoning_content` when replay is enabled, including reasoning attached to tool calls
+- for Codex launches started from VibeAround, reads the Codex launch/session metadata and transcript path when available, so older tool outputs and reasoning can be recovered even if the next request only contains partial history
+
+For manually configured clients, use a stable `scope` per client or project so reasoning replay and tool-output repair do not mix unrelated sessions.
+
 ## Built-in providers
 
 | Provider id | Label | Supported API types | Notes |
@@ -64,6 +105,8 @@ Good defaults:
 - Codex with OpenRouter/Moonshot/DeepSeek/Z.AI: choose an `openai-chat` endpoint.
 - Codex with Azure OpenAI: choose `openai-responses`, then fill Azure base URL, deployment/model, and optional reasoning effort.
 - Gemini CLI with Google Gemini: choose `gemini`.
+
+For proxy-backed defaults, open the profile connection dialog, enable proxy for the target agent, pick the provider API type, then use the star/default control on that agent card. The default profile can be direct or proxy-backed.
 
 ## Model profile file format
 

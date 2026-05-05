@@ -29,6 +29,47 @@ Model profile 和频道不是一回事。频道负责连接 Telegram、飞书、
 
 如果 provider 支持多个 API type，一个 model profile 可以同时写多个。例如 Moonshot/Kimi 支持 `anthropic` 和 `openai-chat`，同一个 model profile 就可以启动 Claude Code 和 Codex。
 
+## 直接启动 vs 本地 API proxy
+
+VibeAround 可以用两种方式把 model profile 接到 Agent：
+
+| 路由 | 发生了什么 | 典型场景 |
+|---|---|---|
+| 直接 profile 启动 | VibeAround 直接把 provider 的环境变量或 CLI 配置渲染到启动的 Agent 中 | provider 暴露的 API 形态正好是 Agent 需要的 |
+| 本地 API proxy | Agent 访问 `127.0.0.1:12358`；VibeAround 解码客户端请求，转成通用事件模型，再编码给 provider，并把 provider 响应转回客户端协议 | provider API 形态和客户端不一致，或 provider 需要特殊兼容处理 |
+
+Launch UI 会按 profile 和支持的客户端显示连接控制。Claude Code 需要 Anthropic Messages-compatible route。Codex 需要 OpenAI Responses-compatible route。如果 profile 不能原生使用，可以启用 **via proxy**，并选择 provider 实际支持的目标 API type。
+
+### 稳定的本地 API endpoint
+
+profile connection 对话框可以复制用于手动配置客户端的本地 endpoint。路径形态是：
+
+```text
+http://127.0.0.1:12358/va/local-api/<profile-id>/<scope>/<target-api-type>/v1
+```
+
+Anthropic-compatible 客户端复制出的 base URL 不带末尾 `/v1`，因为这类客户端会自己拼接 `/v1/messages`：
+
+```text
+http://127.0.0.1:12358/va/local-api/<profile-id>/<scope>/<target-api-type>
+```
+
+`scope` 是调用方标签，用来把不同手动客户端或项目的 proxy 状态隔离开。它长度为 1-128，只能包含 ASCII 字母、数字、`.`、`_` 或 `-`。
+
+手动本地 API endpoint 收到请求时，VibeAround 会使用所选 profile 中保存的 API key 去请求上游 provider。客户端侧 API key 字段仍会被接受，以兼容必须填写 key 的客户端，但手动 endpoint 的上游凭证以 profile 中保存的 key 为准。
+
+### DeepSeek 兼容处理
+
+DeepSeek 由内置 provider adapter 处理，不再通过插件加载。DeepSeek profile 走本地 API proxy 时，VibeAround 会：
+
+- 通过共享 AI API proxy translator 在 OpenAI Responses、OpenAI Chat Completions 与 Anthropic Messages 请求/响应之间转译
+- 修复 tool-call history，确保发给 DeepSeek 前，每个 assistant tool call 后面都有匹配的 tool output
+- 根据 profile settings 启用或禁用 DeepSeek `thinking`
+- 在启用 replay 时保存并回放 DeepSeek `reasoning_content`，包括和 tool call 关联的 reasoning
+- 对从 VibeAround 启动的 Codex，会尽量读取 Codex launch/session metadata 与 transcript path，因此即使下一次请求只带了部分 history，也能恢复更早的 tool output 与 reasoning
+
+手动配置客户端时，建议为每个客户端或项目使用稳定 `scope`，避免 reasoning replay 和 tool-output repair 混到其他会话里。
+
 ## 内置 providers
 
 | Provider id | 名称 | 支持的 API types | 说明 |
@@ -64,6 +105,8 @@ Model profile 和频道不是一回事。频道负责连接 Telegram、飞书、
 - Codex + OpenRouter/Moonshot/DeepSeek/Z.AI：选 `openai-chat` endpoint。
 - Codex + Azure OpenAI：选 `openai-responses`，然后填 Azure base URL、deployment/model 和可选 reasoning effort。
 - Gemini CLI + Google Gemini：选 `gemini`。
+
+如果默认项是 proxy-backed profile，先在 profile connection 对话框里为目标 Agent 启用 proxy 并选择 provider API type，然后在该 Agent card 上使用默认/星标按钮。默认 profile 可以是直接连接，也可以是 proxy-backed。
 
 ## Model profile 文件格式
 

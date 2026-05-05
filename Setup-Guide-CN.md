@@ -12,8 +12,8 @@
 
 | 系统 | 包 | 说明 |
 |---|---|---|
-| macOS | DMG | Apple Silicon 版本 |
-| Windows | x64 setup / MSI | 安装桌面应用 |
+| macOS | DMG | Apple Silicon 版本，已签名和 notarize |
+| Windows | x64 setup / MSI / 免安装 ZIP | 安装包会注册桌面应用；ZIP 可解压后直接运行 |
 | Linux / Ubuntu | x64 AppImage / deb | AppImage 可直接运行，deb 走系统包管理器安装 |
 
 每个 Agent 仍然需要自己的 CLI 凭证或登录态。VibeAround 可以按需安装部分 ACP adapter，但不替代各厂商的认证。
@@ -44,7 +44,7 @@ macOS 还需要执行一次 `xcode-select --install`。Linux 需要安装发行�
 
 ### Windows
 
-从 Releases 页面下载 setup 可执行文件或 MSI 并运行。首次启动会打开引导向导。
+从 Releases 页面下载 setup 可执行文件或 MSI 并运行。若不想安装，可以下载免安装 ZIP，解压后运行目录中的 `VibeAround.exe`。免安装 ZIP 也包含终端启动和 handover 流程会用到的 `vibearound-hook.exe` sidecar。
 
 ### Linux / Ubuntu
 
@@ -60,6 +60,17 @@ chmod +x VibeAround_*_amd64.AppImage
 ```bash
 sudo apt install ./VibeAround_*_amd64.deb
 ```
+
+### v0.5.5 直接下载
+
+| 平台 | 资产 |
+|---|---|
+| macOS Apple Silicon | [VibeAround_0.5.5_arm64.dmg](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_arm64.dmg) |
+| Windows x64 setup | [VibeAround_0.5.5_x64-setup.exe](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_x64-setup.exe) |
+| Windows x64 MSI | [VibeAround_0.5.5_x64_en-US.msi](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_x64_en-US.msi) |
+| Windows 免安装 ZIP | [VibeAround-win-0.5.5-portable.zip](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround-win-0.5.5-portable.zip) |
+| Linux AppImage | [VibeAround_0.5.5_amd64.AppImage](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_amd64.AppImage) |
+| Linux deb | [VibeAround_0.5.5_amd64.deb](https://github.com/jazzenchen/VibeAround/releases/download/v0.5.5/VibeAround_0.5.5_amd64.deb) |
 
 ## 从源码运行
 
