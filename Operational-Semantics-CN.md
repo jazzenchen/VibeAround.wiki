@@ -1,110 +1,70 @@
 # 运行语义
 
-VibeAround 围绕长生命周期的会话和多入口构建。实际使用中这意味着：
+这页说明 VibeAround 运行时的行为。
 
-- 会话的生命周期可以超越任何单一 UI 视图
-- 桌面端、Web、IM 入口都连到同一个底层 Runtime
-- 引导与配置决定哪些 Agent 和频道处于启用状态
-- 频道行为取决于每个插件声明的能力
+## Launch 选择
 
-## 会话生命周期
+Launch 有四个核心选择：
 
-1. 用户从任意入口（Web Chat、IM 频道、桌面 Chat）发送消息。
-2. ACP Hub 为目标 Agent 创建或复用一个 `ACPPod`。
-3. 如果 Agent 子进程尚未启动，ACPPod 通过 `StdioAcpProvider` 启动它。
-4. Prompt 被派发给 Agent。按 ACP 规范，每次 `prompt()` 调用是阻塞的。
-5. Agent 流式返回响应，带有真实的 `StopReason`（如 `end_turn`、`max_tokens`、`cancelled`）。
-6. 会话持续存在，直到 Agent 进程退出或 Runtime 关闭。
+- agent
+- profile
+- workspace
+- session
 
-支持多会话并发：每个入站 Prompt 通过 `spawn_local` 派发，单个阻塞 Agent 不会阻塞其他会话。
+Terminal 选择控制 direct/profile launch 打开在哪里。它和浏览器里的 Web Terminal 不是同一个概念。
 
-### 已知限制 — 会话不持久化
+## New Session 与 Resume
 
-Agent 会话存在内存中，VibeAround 重启后会丢失。持久化在规划中但尚未实现。
+**New session** 始终是 session 选择里的第一个选项。选择它会启动干净的新会话。
 
-## 工作空间解析
+当 VibeAround 能为当前 agent 和 workspace 发现可 resume 的 session 时，会显示已有 session。选择已有 session 会使用该 Agent 自己的 resume 机制。
 
-Agent 会话启动时，宿主通过 `resolve_workspace(agent_kind)` 解析工作空间：
+## Profile Selection
 
-1. 如果 `settings.json` 中设置了 `default_workspace`，直接使用。
-2. 否则使用内置工作空间根目录：`~/.vibearound/workspaces/`。
+**Direct** 表示 VibeAround 不覆盖模型/provider 配置。启动的 Agent 使用自己的原生登录态和配置。
 
-`settings.json` 的 `workspaces` 数组持有所有已配置的工作空间路径（内置与用户添加）。桌面端的工作空间页签会写入该列表和 `default_workspace` 字段。
+Provider profile 可以是 direct，也可以是 bridge-backed。如果是 bridge-backed，VibeAround 会启动本地 API endpoint，并把 Agent 的模型/API 请求映射到 provider route。
 
-`~/.vibearound/workspaces/` 会自动创建，并始终作为内置选项出现。用户添加的路径是额外选择，不会替代该内置目录。
+## Model Mapping
 
-## Agent 切换
+当 model list 暴露 alias 或 fake ID 时，选中的值会在 upstream provider 请求前被映射。用户手填 custom model name 会原样传递。Provider error 会直接返回。
 
-对话中途切换 Agent：
+## Session State
 
-1. 用户在任意入口执行 `/switch <agent>`。
-2. 会话层终止当前 ACPPod（优雅关闭子进程）。
-3. 下一条 Prompt 到来时，为请求的 Agent 创建新的 ACPPod 并启动新子进程。
+Session state 可能来自：
 
-`/switch` **不会** 迁移上下文 — 新 Agent 以全新状态启动，不会继承旧对话。这是有意为之的取舍：VibeAround 不尝试在异构 CLI 之间翻译内部状态。
+- Agent 自己的 resume storage
+- VibeAround runtime metadata
+- terminal process state
+- local API bridge scope state
 
-## 会话接力
+使用稳定的 workspace 和 scope 会让 resume 和 bridge 行为更可靠。
 
-接力把同一个编程会话在终端 Agent 与 VibeAround 管理的入口（IM、Web Chat、Web Terminal shell）之间迁移：
+## Slash Commands
 
-1. 用户在终端执行 `/handover`（或对支持 Skill 的 Agent 执行 `/vibearound handover`）。
-2. Agent 调用 VibeAround 的 MCP 工具，由 `pickup_codes.rs` 分配一个 2 分钟内有效的 pickup 令牌。
-3. 令牌展示给用户：`/pickup <code>`。
-4. 用户把 pickup 指令粘贴到任意已连接的 IM 频道或 Web Chat。
-5. 新入口以完整的 Agent 上下文恢复会话 — 其底层是复用 Agent 自己的会话 ID。
+常见命令：
 
-这种机制可行，是因为 VibeAround 不搬运 Agent 的内部状态，而是直接复用 Agent 自身的会话概念。支持具有可恢复会话句柄的 Agent：Claude Code、Gemini CLI、Codex CLI、Cursor CLI、Kiro CLI、Qwen Code。OpenCode 目前未暴露此类句柄。
+```text
+/new
+/switch <agent>
+/handover
+/pickup <code>
+/profile
+/agent
+```
 
-## 斜杠命令
+频道插件可能调整命令语法。Slack 使用 `/va ...`。
 
-VibeAround 识别两类斜杠命令：
+## Handover
 
-### 系统命令
+Handover 会生成短 code，用于在不同入口之间转移 session。它不会上传项目，而是让另一个入口指回本地 runtime 和选中的 workspace/session。
 
-完全由 VibeAround Runtime 处理，不会转发给 Agent：
+## Previews
 
-| 命令 | 行为 |
-|---|---|
-| `/help` | 显示当前入口与 Agent 可用的命令 |
-| `/new` | 重置会话，在当前 Agent 上开启新对话 |
-| `/switch <agent>` | 终止当前 Agent 桥接并切换到另一个 |
-| `/profile <name>` | 切换 profile |
-| `/close` | 关闭当前会话 |
-| `/handover` | 导出当前会话，生成 `/pickup <code>` 令牌 |
-| `/pickup <code>` | 在本入口恢复另一入口移交过来的会话 |
-| `/pair <code>` | 授权浏览器配对请求（详见 [认证与访问控制](Authentication-CN)） |
+Preview links 是 scoped 且短时有效的。它们可以指向：
 
-Slack 中 `/` 前缀会被客户端拦截，请改用 `/va` 或 `/vibearound`（例如 `/va switch claude`）。
+- local dev server
+- 渲染后的 Markdown
+- HTML file
 
-### Agent 透传
-
-`/agent <command>` 把命令原样转发给底层 Agent。这让 Agent 原生的斜杠命令（如 Claude Code 的 `/status`）也能在没有 Agent 自身客户端的 IM 对话里使用。Agent 的可用命令列表来自 `available_commands_update` 缓存，插件可通过 `ext_method("channel/list_agent_commands")` 查询。
-
-## Block 渲染模型
-
-频道插件使用 SDK 的 `BlockRenderer` 把 Agent 输出转成平台消息。
-
-渲染器：
-
-1. 将 Agent 的流式输出视为内容事件序列（文本、工具调用、thinking）。
-2. 把连续同类型的内容聚合成一个 block。
-3. 类型切换或流结束时刷新当前 block。
-4. 通过插件实现的 `sendBlock` / `editBlock` 把每个 block 下发到平台。
-
-所有 `flushBlock` 调用通过 promise 链（`sendChain`）串行化，即使多个 block 连续完成也能保证顺序。每个频道插件有独立 chain，跨平台投递互不影响。
-
-## Prompt 生命周期
-
-宿主的 `PluginAgentHandler::prompt()` 会调 `handle_prompt()`，后者直接调 `acp_hub.prompt()`。该调用是阻塞的 — 直到 Agent 完成一轮对话才返回。按 ACP 规范，返回的 `PromptResponse` 包含真实的 `StopReason`。
-
-## 工具调用字段命名
-
-遵循 ACP 规范：工具调用使用 `title`（不是 `name`），`tool_call_update` 字段是扁平的（不嵌套）。
-
-## 相关页面
-
-- [架构说明](Architecture-CN)
-- [支持的 Agent](Supported-Agents-CN)
-- [产品入口](Product-Surfaces-CN)
-- [频道插件](Channel-Plugins-CN)
-- [认证与访问控制](Authentication-CN)
+公网 preview URL 需要 tunnel access 和 pairing。

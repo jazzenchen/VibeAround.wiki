@@ -1,110 +1,70 @@
 # Operational Semantics
 
-VibeAround is built around long-lived sessions and multiple entry points. In practice, this means:
+This page explains how VibeAround behaves at runtime.
 
-- Sessions can outlive any single UI view
-- Desktop, web, and IM surfaces all reach the same underlying runtime
-- Onboarding and configuration decide which agents and channels are active
-- Channel behavior depends on the capabilities declared by each plugin
+## Launch Selection
 
-## Session lifecycle
+Launch has four active selections:
 
-1. A user sends a message from any surface (web chat, IM channel, desktop chat).
-2. The ACP Hub creates or reuses an `ACPPod` for the target agent.
-3. The ACPPod spawns the agent subprocess (if not already running) via `StdioAcpProvider`.
-4. Prompts are dispatched to the agent. Each `prompt()` call is blocking per the ACP spec.
-5. The agent streams its response back with a real `StopReason` (e.g. `end_turn`, `max_tokens`, `cancelled`).
-6. The session remains active until the agent process exits or the host shuts down.
+- agent
+- profile
+- workspace
+- session
 
-Multiple concurrent sessions are supported: each incoming prompt is dispatched via `spawn_local`, so one blocking agent does not prevent other sessions from proceeding.
+The terminal selection controls where direct/profile launches open. It is not the same as the browser Web Terminal.
 
-### Known limitation — sessions not persisted
+## New Session Versus Resume
 
-Agent sessions live in memory. They are lost on VibeAround restart. Persistence is planned but not yet implemented.
+**New session** is always the first session option. It starts a clean agent run.
 
-## Workspace resolution
+Existing sessions appear when VibeAround can discover resumable sessions for the selected agent and workspace. Picking one uses the agent-specific resume mechanism.
 
-When an agent session starts, the host resolves a workspace via `resolve_workspace(agent_kind)`:
+## Profile Selection
 
-1. If `default_workspace` is set in `settings.json`, use it directly.
-2. Otherwise, use the built-in workspace root: `~/.vibearound/workspaces/`.
+**Direct** means VibeAround does not override model/provider configuration. The launched agent uses its native login and config.
 
-The `workspaces` array in `settings.json` holds all configured workspace paths (built-in and user-added). The desktop Workspaces tab writes to this list and to the `default_workspace` field.
+A provider profile can be direct or bridge-backed. If bridge-backed, VibeAround launches a local API endpoint and maps the agent's model/API requests to the provider route.
 
-`~/.vibearound/workspaces/` is created automatically and always appears as a built-in option. User-added paths are additional choices, not replacements.
+## Model Mapping
 
-## Agent switching
+When a model list exposes aliases or fake IDs, the selected value is mapped before the upstream provider request. User-entered custom model names are passed through. Provider errors are surfaced directly.
 
-Switching agents mid-conversation:
+## Session State
 
-1. User runs `/switch <agent>` on any surface.
-2. The conversations module terminates the current ACPPod (kills the subprocess cleanly).
-3. On the next prompt, a new ACPPod is created for the requested agent and the subprocess is spawned fresh.
+Session state can come from:
 
-`/switch` does **not** transfer context. The new agent starts with no memory of the previous conversation. This is an intentional trade-off — VibeAround doesn't attempt to translate internal agent state across heterogeneous CLIs.
+- the agent's own resume storage
+- VibeAround runtime metadata
+- terminal process state
+- local API bridge scope state
 
-## Session handover
+Using a stable workspace and scope improves resume and bridge behavior.
 
-Handover moves a live coding session between a terminal-based agent and a VibeAround-managed surface (IM, web chat, Web Terminal shell):
+## Slash Commands
 
-1. In the terminal, the user runs `/handover` (or `/vibearound handover` as a skill).
-2. The Agent calls the VibeAround MCP tool, which allocates a pickup code (valid for 2 minutes, backed by `pickup_codes.rs`).
-3. The code is shown to the user: `/pickup <code>`.
-4. The user pastes the pickup command into any connected IM channel or into web chat.
-5. The new surface resumes the session with full agent context — the originating Agent's own session ID is reused across the bridge.
+Common commands:
 
-This works because VibeAround does not shuffle internal agent state around — it reuses the agent's own notion of a session. Supported for agents with a resumable session handle (Claude Code, Gemini CLI, Codex CLI, Cursor CLI, Kiro CLI, Qwen Code). OpenCode does not currently expose one.
+```text
+/new
+/switch <agent>
+/handover
+/pickup <code>
+/profile
+/agent
+```
 
-## Slash commands
+Channel plugins may adapt command syntax. Slack uses `/va ...`.
 
-VibeAround recognizes two categories of slash commands:
+## Handover
 
-### System commands
+Handover creates a short code for transferring a session between surfaces. It does not upload the project. It points another surface back to the local runtime and selected workspace/session.
 
-Handled entirely by the VibeAround runtime — they never reach the agent:
+## Previews
 
-| Command | Action |
-|---|---|
-| `/help` | Show available commands for the current surface and agent |
-| `/new` | Reset the session and start a fresh conversation with the current agent |
-| `/switch <agent>` | Terminate the current agent bridge and switch to another |
-| `/profile <name>` | Switch profile |
-| `/close` | Close the current conversation |
-| `/handover` | Export the current session; get a `/pickup <code>` token |
-| `/pickup <code>` | Resume a session handed over from another surface |
-| `/pair <code>` | Authorize a browser pairing request (see [Authentication](Authentication)) |
+Preview links are scoped and short-lived. They may point to:
 
-In Slack, the `/` prefix is reserved by the client, so use `/va` or `/vibearound` instead (e.g. `/va switch claude`).
+- a local dev server
+- a rendered Markdown file
+- an HTML file
 
-### Agent relay
-
-`/agent <command>` forwards the command verbatim to the underlying agent. This surfaces agent-native slash commands (e.g. Claude Code's `/status`) inside IM chats where the agent's own client isn't present. The list of available agent commands is cached from the agent's `available_commands_update` and can be queried by plugins via `ext_method("channel/list_agent_commands")`.
-
-## Block rendering model
-
-Channel plugins use the `BlockRenderer` class from the SDK to convert agent output into platform messages.
-
-The renderer:
-
-1. Treats the agent's streaming output as a sequence of content events (text, tool calls, thinking).
-2. Groups contiguous runs of the same variant into a single block.
-3. Flushes the current block when the variant changes or the stream ends.
-4. Delivers each flushed block to the IM platform through the plugin's `sendBlock` / `editBlock`.
-
-All `flushBlock` calls are serialized through a promise chain (`sendChain`). This guarantees correct ordering even when multiple blocks complete in rapid succession. Each channel plugin gets its own chain, so delivery across platforms is independent.
-
-## Prompt lifecycle
-
-The host's `PluginAgentHandler::prompt()` calls `handle_prompt()`, which invokes `acp_hub.prompt()` directly. This call is blocking — it does not return until the agent turn completes. The returned `PromptResponse` includes a real `StopReason`, following the ACP spec.
-
-## Tool call field naming
-
-ACP conventions apply: tool calls use `title` (not `name`), and `tool_call_update` fields are flattened (not nested).
-
-## Related pages
-
-- [Architecture](Architecture)
-- [Supported Agents](Supported-Agents)
-- [Product Surfaces](Product-Surfaces)
-- [Channel Plugins](Channel-Plugins)
-- [Authentication](Authentication)
+Public preview URLs require tunnel access and pairing.
