@@ -2,7 +2,7 @@
 
 让你的 AI 编程 Agent 一直在身边。
 
-从一个地方启动 Claude Code、Codex CLI、Gemini CLI、Pi Agent 等工具。让它们并排运行，然后从 Web、移动端和消息平台随时接上刚才的工作。VibeAround 把 Provider Profile、Workspace、Session、Web 入口和 IM 频道都组织在同一个本地运行环境里。
+从一个地方启动 Claude Code、Codex CLI、Gemini CLI、Pi Agent 等工具：并排运行，保持连接，随处可达，并且随时可以在 Web、移动端和消息平台继续工作。VibeAround 把 Provider Profile、Workspace、Session、Web 入口和 IM 频道都组织在同一个本地运行环境里。
 
 最新版本：[v0.6.5](https://github.com/jazzenchen/VibeAround/releases/tag/v0.6.5)
 

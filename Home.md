@@ -2,7 +2,7 @@
 
 Keep your AI coding agents around.
 
-Launch Claude Code, Codex CLI, Gemini CLI, Pi Agent, and more from one place. Run them side by side, then pick up where you left off from anywhere — across web, mobile, and messaging. VibeAround keeps provider profiles, workspaces, sessions, web access, and messaging channels organized around the machine where your code actually lives.
+Launch Claude Code, Codex CLI, Gemini CLI, Pi Agent, and more from one place — side by side, connected, reachable, and ready to work across web, mobile, and messaging. VibeAround keeps provider profiles, workspaces, sessions, web access, and messaging channels organized around the machine where your code actually lives.
 
 Latest release: [v0.6.5](https://github.com/jazzenchen/VibeAround/releases/tag/v0.6.5)
 
