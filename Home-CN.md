@@ -21,9 +21,11 @@
 ## VibeAround 做什么
 
 - 用选定的 profile、terminal、workspace、session 启动本地编程 Agent。
+- 通过保存好的 profile、模型列表、自定义模型名和本地 bridge route 连接第三方 provider API。
 - 当 Agent 和 Provider 的 API 形态不一致时，通过本地 API bridge profile 做转换。
 - 提供 Web Chat、Web Terminal 和 Preview URL。
 - 让 IM 频道连接同一个本地 runtime。
+- 不依赖厂商订阅远程能力，也能从 Web、移动端和消息平台访问同一个本地 session。
 - 默认把 provider 凭证和 agent 执行都留在本机。
 
 ## 产品截图

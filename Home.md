@@ -21,9 +21,11 @@ Latest release: [v0.6.5](https://github.com/jazzenchen/VibeAround/releases/tag/v
 ## What VibeAround Does
 
 - Launch local coding agents with a selected profile, terminal, workspace, and session.
+- Connect third-party provider APIs through saved profiles, model lists, custom model names, and local bridge routes.
 - Route model traffic through local API bridge profiles when an agent and provider speak different API shapes.
 - Expose Web Chat, Web Terminal, and Preview URLs for local sessions.
 - Let messaging channels talk to the same local runtime.
+- Reach local sessions from web, mobile, and messaging without relying on a vendor's subscription-only remote feature.
 - Keep provider credentials and agent execution local by default.
 
 ## Screenshots
